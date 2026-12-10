@@ -1,0 +1,99 @@
+/*
+ * Ventura County Health & Wellness Design System Tokens
+ *
+ * Brand Governance & Stakeholder Restrictions:
+ * - [BRAND] Original County brand colors: Ocean Blue (#0033A1), Forest Green (#007934), Sun Yellow (#F7BE00), White (#FFFFFF), Black (#000000)
+ * - [DERIVED] Lighter tint levels ONLY: 50, 100, 200 (derived shades 300, 700, 900 excluded per stakeholder direction)
+ * - [PROPOSED] Prototype typography substitutes: Barlow Condensed (Futura PT Condensed Bold), Oswald (Oswald Regular), Plus Jakarta Sans (Futura PT Medium), IBM Plex Mono (tabular metrics/CSV)
+ * - Sun Yellow is never used as an icon color and never paired with white text.
+ */
+
+:root {
+  /* Primitive County Brand Colors [BRAND] */
+  --cov-ocean-blue-500: #0033A1;
+  --cov-forest-green-500: #007934;
+  --cov-sun-yellow-500: #F7BE00;
+  --cov-white: #FFFFFF;
+  --cov-black: #000000;
+
+  /* Approved Light Tints [DERIVED] — 50, 100, 200 ONLY */
+  --cov-ocean-blue-50: #E6EBF6;
+  --cov-ocean-blue-100: #BFCCE8;
+  --cov-ocean-blue-200: #8099D0;
+
+  --cov-forest-green-50: #E6F2EB;
+  --cov-forest-green-100: #BFDECC;
+  --cov-forest-green-200: #80BC9A;
+
+  --cov-sun-yellow-50: #FEF8E6;
+  --cov-sun-yellow-100: #FDEFBF;
+  --cov-sun-yellow-200: #FBDE80;
+
+  /* Light Neutral Application Surfaces [PROPOSED] */
+  --cov-canvas: #F6F8FC;
+  --cov-surface: #FFFFFF;
+  --cov-surface-subtle: #F0F4FA;
+  --cov-border: #CBD5E6;
+  --cov-border-strong: #8099D0;
+  --cov-border-subtle: #E6EBF6;
+
+  /* Semantic Color Roles [PROPOSED] */
+  --cov-primary: var(--cov-ocean-blue-500);
+  --cov-primary-subtle: var(--cov-ocean-blue-50);
+  --cov-primary-muted: var(--cov-ocean-blue-100);
+  --cov-primary-border: var(--cov-ocean-blue-200);
+
+  --cov-secondary: var(--cov-forest-green-500);
+  --cov-secondary-subtle: var(--cov-forest-green-50);
+  --cov-secondary-muted: var(--cov-forest-green-100);
+  --cov-secondary-border: var(--cov-forest-green-200);
+
+  --cov-accent: var(--cov-sun-yellow-500);
+  --cov-accent-subtle: var(--cov-sun-yellow-50);
+  --cov-accent-muted: var(--cov-sun-yellow-100);
+  --cov-accent-border: var(--cov-sun-yellow-200);
+
+  /* Text Roles [BRAND / PROPOSED] */
+  --cov-text-default: #000000;
+  --cov-text-secondary: #2D3748;
+  --cov-text-muted: #4A5568;
+  --cov-text-inverse: #FFFFFF;
+  --cov-heading-on-light: #0033A1;
+  --cov-subheading-on-light: #007934;
+
+  /* Typography Families [PROPOSED PROTOTYPE SUBSTITUTES] */
+  --cov-font-heading: 'Barlow Condensed', 'Oswald', Impact, sans-serif;
+  --cov-font-subheading: 'Oswald', sans-serif;
+  --cov-font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --cov-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing System [PROPOSED] */
+  --cov-space-1: 0.25rem;
+  --cov-space-2: 0.5rem;
+  --cov-space-3: 0.75rem;
+  --cov-space-4: 1rem;
+  --cov-space-5: 1.5rem;
+  --cov-space-6: 2rem;
+  --cov-space-8: 3rem;
+
+  /* Shape Language — Rectangular / Minimally Softened [PROPOSED] */
+  --cov-radius-none: 0px;
+  --cov-radius-sm: 2px;
+  --cov-radius-md: 4px;
+
+  /* Navigation & Layout Dimensions [PROPOSED] */
+  --cov-sidebar-expanded: 256px;
+  --cov-sidebar-collapsed: 72px;
+  --cov-header-height: 64px;
+  --cov-max-content-width: 1280px;
+
+  /* Focus Indicator [PROPOSED] */
+  --cov-focus-ring: 2px solid #0033A1;
+  --cov-focus-offset: 2px;
+
+  /* Activity Visualization Treatments [PROPOSED] */
+  --cov-ring-fill: #0033A1;
+  --cov-ring-complete: #007934;
+  --cov-ring-track: #E6EBF6;
+  --cov-goal-line: #007934;
+}

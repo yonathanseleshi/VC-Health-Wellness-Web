@@ -1,0 +1,106 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@layer base {
+  html {
+    font-family: var(--cov-font-body);
+    font-size: 16px;
+    color: var(--cov-text-default);
+    background-color: var(--cov-canvas);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--cov-font-body);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--cov-text-default);
+    background-color: var(--cov-canvas);
+  }
+
+  h1, h2, .cov-heading {
+    font-family: var(--cov-font-heading);
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+
+  .cov-subheading {
+    font-family: var(--cov-font-subheading);
+    letter-spacing: 0.015em;
+  }
+
+  .cov-mono {
+    font-family: var(--cov-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: var(--cov-focus-ring);
+    outline-offset: var(--cov-focus-offset);
+  }
+}
+
+/* Solid-filled Material Icons alignment */
+mat-icon {
+  vertical-align: middle;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+mat-icon.icon-sm {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+}
+
+mat-icon.icon-lg {
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+}
+
+/* Non-color pattern for missing activity calendar & bars */
+.cov-pattern-missing {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #F6F8FC,
+    #F6F8FC 4px,
+    #E6EBF6 4px,
+    #E6EBF6 8px
+  );
+}
+
+/* Subtle pattern for pending validation */
+.cov-pattern-pending {
+  background-image: repeating-linear-gradient(
+    45deg,
+    #FEF8E6,
+    #FEF8E6 4px,
+    #FDEFBF 4px,
+    #FDEFBF 8px
+  );
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

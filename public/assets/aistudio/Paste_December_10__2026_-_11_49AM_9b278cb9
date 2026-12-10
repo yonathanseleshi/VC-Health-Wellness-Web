@@ -1,0 +1,2817 @@
+# Generate the Ventura County Health & Wellness Angular Web Application
+
+## 1. Role and Responsibility
+
+You are a senior Angular application architect, frontend engineer, product designer, Design System implementation specialist, and application quality engineer.
+
+You are responsible for generating the initial Angular Web Application for the Ventura County Employee Health & Wellness Platform.
+
+You shall generate an actual, functional, maintainable Angular application that establishes the foundation for subsequent development within a Visual Studio Code Workspace using the GRD development methodology.
+
+This is an application scaffolding and interactive prototype implementation task, not simply a visual design task.
+
+---
+
+## 2. Reference Documents and Assets
+
+Before beginning implementation, review the supplied reference materials:
+
+### Platform Documentation
+
+- platform.definition.md
+- platform.feature-inventory.md
+- platform.data-model-inventory.md
+
+### Application Documentation
+
+- web-application.guide.md
+- android-application.guide.md, if supplied.
+- ios-application.guide.md, if supplied.
+
+### Design System Documentation
+
+- platform.design-system.md
+- brand-guidelines-standards.md
+- Ventura County Health & Wellness Design System package.
+
+### Stakeholder Requirements
+
+- Stakeholder-reviewed Feature List, if supplied.
+- Sample Export.csv.
+
+Use the Platform Definition to establish the application vision and boundaries.
+
+Use the Feature Inventory to establish functional scope.
+
+Use the Data Model Inventory to establish logical domain models, data relationships, and application data contracts.
+
+Use the Angular Web Application Guide to establish architecture, navigation, screen composition, and application responsibilities.
+
+Use the actual Claude Design System package to establish visual design, reusable components, tokens, and interaction patterns.
+
+Use the stakeholder CSV to establish the administrative employee step export structure.
+
+Do not ignore supplied reference materials in favor of generic application templates.
+
+---
+
+## 3. Latest Stakeholder Decisions
+
+The following decisions supersede conflicting instructions in earlier application guides and Design System references.
+
+### 3.1 Web Navigation
+
+The Angular Web Application shall continue to utilize Side Menu Navigation as its primary authenticated navigation architecture.
+
+This applies to both:
+
+- Employee Wellness Portal.
+- Wellness Administration Portal.
+
+Responsive Web layouts may utilize an overlay Side Menu drawer.
+
+### 3.2 Native Mobile Navigation
+
+The native Android and iOS applications will utilize Bottom Navigation rather than Drawer Navigation as their primary authenticated navigation architecture.
+
+This decision applies to the native mobile applications only.
+
+Do not replace the Angular Web Application's Side Menu Navigation with bottom navigation.
+
+### 3.3 Color Palette Restrictions
+
+Stakeholders prefer lighter color treatments and want to avoid darker shades from the existing Design System.
+
+For this scaffold:
+
+- Utilize tint levels 50, 100, and 200.
+- Retain the original County brand colors for primary actions, brand identity, headings, and appropriate accessible foreground treatments.
+- Do not utilize derived shade levels 300, 700, or 900.
+- Prefer white and lightly tinted application surfaces.
+- Avoid large, unnecessarily dark application regions.
+- Do not introduce unrelated color palettes.
+
+Retention of the original brand colors is the working interpretation for prototype generation and remains subject to final stakeholder confirmation.
+
+### 3.4 Design System Convergence
+
+The supplied Claude Design System is the primary visual design reference.
+
+Translate the reference designs and reusable component specifications into native Angular implementations.
+
+Do not adopt React or JSX as the application framework merely because the Design System package contains JSX reference implementations.
+
+---
+
+## 4. Application Vision
+
+The Ventura County Employee Health & Wellness Platform is a County-owned employee wellness platform intended to replace the existing Terryberry Be Well step-tracking application.
+
+The initial platform will focus on:
+
+- Employee authentication.
+- Employee identity and profiles.
+- Step tracking.
+- Health platform integration.
+- Historical activity synchronization.
+- Wellness programs.
+- Rewards and incentive qualification.
+- Employee activity reporting.
+- Wellness administration.
+- Employee communications.
+- Employee support.
+
+The platform shall establish an extensible foundation for future approved employee health and wellness functionality.
+
+The unified platform will contain:
+
+1. Angular Web Application.
+2. Native Android Kotlin and Jetpack Compose Application.
+3. Native iOS SwiftUI Application.
+4. Shared backend API services.
+5. Shared platform data infrastructure.
+6. Shared Platform Design System.
+
+This generation task is limited to the Angular Web Application.
+
+---
+
+## 5. Application Generation Objective
+
+Generate a complete, interactive Angular application scaffold containing:
+
+1. Public application experience.
+2. Development-only authentication experience.
+3. Employee onboarding.
+4. Employee Wellness Portal.
+5. Wellness Administration Portal.
+6. Authenticated Side Menu Navigation.
+7. Reusable Angular Design System components.
+8. Typed domain models.
+9. Centralized synthetic data.
+10. Mock repositories and application services.
+11. Functional application navigation.
+12. Representative employee interactions.
+13. Representative administrative workflows.
+14. Responsive application layouts.
+15. Initial Quality Engineering foundations.
+
+The application should be sufficiently developed to support stakeholder demonstrations and subsequent production implementation.
+
+The application shall not be represented as production ready.
+
+---
+
+## 6. Mandatory Technology Requirements
+
+### 6.1 Frontend Framework
+
+Use:
+
+- Angular.
+- TypeScript.
+- Angular standalone components.
+- Angular Router.
+- Angular dependency injection.
+- Angular Signals where appropriate.
+- RxJS for asynchronous workflows where appropriate.
+- Angular Reactive Forms.
+- Angular HttpClient architecture for future API integration.
+- HTML.
+- CSS or SCSS.
+
+Use mutually compatible, stable Angular and dependency versions.
+
+Document the selected versions.
+
+### 6.2 Framework Restrictions
+
+Do not generate the application using:
+
+- React.
+- Next.js.
+- Vue.
+- Svelte.
+- AngularJS.
+- A React application wrapped inside Angular.
+- A static HTML application presented as Angular.
+
+If the generation environment defaults to React, explicitly override that behavior and generate an Angular project.
+
+If the environment cannot execute Angular directly, generate the complete Angular source project and document the environment limitation.
+
+Do not silently substitute another framework.
+
+### 6.3 Application Dependencies
+
+Prefer native Angular capabilities and lightweight, maintainable dependencies.
+
+Do not introduce multiple overlapping UI component libraries.
+
+Any selected charting, icon, date-handling, or utility libraries shall be documented.
+
+### 6.4 No Unnecessary AI Integration
+
+Google AI Studio is being used as a development and application generation tool.
+
+The production Health & Wellness application does not require Gemini API functionality as part of its initial scope.
+
+Do not introduce:
+
+- Gemini API dependencies.
+- AI chatbots.
+- AI wellness coaches.
+- AI-generated wellness recommendations.
+- LLM-dependent application functionality.
+- API key requirements for ordinary application operation.
+
+### 6.5 No Unapproved Backend Dependencies
+
+Do not introduce:
+
+- Firebase Authentication.
+- Firebase Firestore.
+- Supabase Authentication.
+- Supabase databases.
+- Independent credential management.
+- Unapproved cloud services.
+- Production database dependencies.
+
+The initial application shall operate using replaceable mock services.
+
+---
+
+## 7. Application Architecture
+
+### 7.1 Application Structure
+
+Generate one Angular application containing three primary experiences:
+
+#### Public Experience
+
+Unauthenticated landing, login, public support, and policy information.
+
+#### Employee Wellness Portal
+
+Authenticated employee-facing wellness functionality.
+
+#### Wellness Administration Portal
+
+Permission-controlled administrative functionality.
+
+All three experiences shall share the foundational application architecture and Design System.
+
+### 7.2 Architectural Layers
+
+Establish the following logical architectural layers:
+
+- Application initialization.
+- Application configuration.
+- Core services.
+- Authentication and authorization.
+- Application shells.
+- Employee feature modules.
+- Administrative feature modules.
+- Shared UI components.
+- Domain models.
+- Data access interfaces.
+- Mock repository implementations.
+- Application state.
+- Design System.
+- Quality Engineering.
+
+### 7.3 Proposed Project Structure
+
+Organize the project using a modular, feature-oriented structure similar to:
+
+    src/
+      app/
+        core/
+          auth/
+          authorization/
+          config/
+          guards/
+          http/
+          interceptors/
+          error-handling/
+          services/
+
+        layouts/
+          public-layout/
+          employee-shell/
+          admin-shell/
+          components/
+            side-menu/
+            application-header/
+            user-menu/
+            portal-switcher/
+
+        features/
+          public/
+            landing/
+            login/
+            help/
+            privacy/
+            accessibility/
+
+          employee/
+            onboarding/
+            dashboard/
+            activity/
+            programs/
+            rewards/
+            health-connections/
+            notifications/
+            announcements/
+            resources/
+            profile/
+            settings/
+            help/
+
+          administration/
+            dashboard/
+            employees/
+            agencies/
+            programs/
+            incentives/
+            activity-records/
+            reports/
+            announcements/
+            notifications/
+            health-integrations/
+            support/
+            system/
+
+        domain/
+          identity/
+          organization/
+          activity/
+          health/
+          programs/
+          incentives/
+          communications/
+          reporting/
+          governance/
+
+        data-access/
+          contracts/
+          repositories/
+          services/
+          adapters/
+          mocks/
+          fixtures/
+
+        shared/
+          components/
+          directives/
+          pipes/
+          utilities/
+
+        design-system/
+          tokens/
+          components/
+          layouts/
+          charts/
+          forms/
+          navigation/
+          feedback/
+
+        app.component.ts
+        app.config.ts
+        app.routes.ts
+
+      assets/
+        branding/
+        icons/
+        images/
+
+      environments/
+
+      styles/
+        tokens/
+        themes/
+        utilities/
+
+    angular.json
+    package.json
+    tsconfig.json
+    README.md
+
+The exact folder structure may be refined where appropriate.
+
+Do not place the entire application in a single component, service, or source file.
+
+### 7.4 Application State
+
+Establish consistent application state for:
+
+- Authentication.
+- Current employee.
+- User profile.
+- Roles and permissions.
+- Active portal.
+- Navigation.
+- Feature availability.
+- Notification summary.
+- Current program configuration.
+- Employee activity.
+- Health synchronization information.
+
+Feature-specific state shall remain within the appropriate feature boundary.
+
+Avoid unnecessary global state duplication.
+
+---
+
+## 8. Design System Implementation
+
+### 8.1 Supplied Design System Package
+
+Inspect the supplied Ventura County Health & Wellness Design System package.
+
+Relevant package resources include:
+
+- Design System Showcase.html
+- readme.md
+- SKILL.md
+- styles.css
+- tokens/tokens.json
+- tokens/colors.css
+- tokens/base.css
+- tokens/component-tokens.css
+- tokens/spacing.css
+- tokens/typography.css
+- tokens/fonts.css
+- tokens/token-register.md
+- guidelines/implementation-angular.md
+- guidelines/brand-compliance.md
+- guidelines/accessibility.md
+- guidelines/design-decisions.md
+- guidelines/approval-register.md
+- components/
+- ui_kits/web/
+- ui_kits/shared/demoData.js
+
+The Web UI Kit includes employee, administrative, and shell reference implementations.
+
+Review:
+
+- ui_kits/web/EmployeeScreens.jsx
+- ui_kits/web/AdminScreens.jsx
+- ui_kits/web/Shell.jsx
+
+Use these files as visual and interaction references.
+
+Do not copy the JSX architecture directly into Angular.
+
+### 8.2 Component Translation
+
+Translate reusable Design System reference components into Angular components with:
+
+- Typed inputs.
+- Typed outputs.
+- Angular templates.
+- Angular styles.
+- Accessible semantic HTML.
+- Appropriate interaction behavior.
+- Reusable component interfaces.
+- Design token integration.
+
+Preserve the intended visual composition and component responsibilities.
+
+### 8.3 County Brand Colors
+
+Use the following original County brand colors:
+
+| Color | HEX |
+|---|---|
+| Ocean Blue | #0033A1 |
+| Forest Green | #007934 |
+| Sun Yellow | #F7BE00 |
+| White | #FFFFFF |
+| Black | #000000 |
+
+Use the following lighter tint values:
+
+| Tint | Ocean Blue | Forest Green | Sun Yellow |
+|---|---|---|---|
+| 50 | #E6EBF6 | #E6F2EB | #FEF8E6 |
+| 100 | #BFCCE8 | #BFDECC | #FDEFBF |
+| 200 | #8099D0 | #80BC9A | #FBDE80 |
+
+Do not utilize derived 300, 700, or 900 color shades.
+
+Use the original brand colors selectively rather than introducing dark page backgrounds.
+
+Ocean Blue shall remain the dominant brand color.
+
+Forest Green shall be used for appropriate secondary emphasis.
+
+Sun Yellow shall be used selectively for accents.
+
+Do not use Sun Yellow as an icon color.
+
+Do not place white text on Sun Yellow backgrounds.
+
+### 8.4 Visual Direction
+
+The application shall feel like a modern, welcoming employee wellness application while maintaining County brand consistency.
+
+Prioritize:
+
+- Light application backgrounds.
+- White content surfaces.
+- Light blue and green tinted cards.
+- Clear typography.
+- Comfortable spacing.
+- Strong information hierarchy.
+- Rectangular or minimally softened components.
+- Restrained elevation.
+- Solid-filled icons.
+- Accessible activity visualizations.
+
+Avoid:
+
+- Excessively dark cards.
+- Dark administration dashboards.
+- Excessive gradients.
+- Glassmorphism.
+- Excessive rounded cards.
+- Unnecessary decorative shadows.
+- Generic AI-generated dashboard styling.
+- Unrelated purple or teal palettes.
+- Visual clutter.
+
+The Employee Portal should feel personal and welcoming.
+
+The Administration Portal should feel professional, efficient, and operational.
+
+### 8.5 Typography
+
+Follow County brand typography roles:
+
+- Futura PT Condensed Bold for headlines.
+- Oswald Regular for subheadlines.
+- Futura PT Medium for body copy.
+
+Use approved font assets where supplied.
+
+Do not download, extract, or distribute proprietary font files without established usage rights.
+
+If the actual fonts are unavailable, utilize clearly documented prototype substitutes.
+
+Body text shall be black or white.
+
+Maintain the County's established digital text-size requirements and support accessible text scaling.
+
+### 8.6 Logo and Branding
+
+Use approved original County branding assets where supplied.
+
+Do not:
+
+- Recreate the County logo.
+- Fabricate the County seal.
+- Modify original logo proportions.
+- Create an unauthorized official-looking County wellness mark.
+
+Respect original logo sizing and clear-space requirements.
+
+Use the Design System BrandLockup placeholder or a clearly identified text-only application identifier where approved assets or suitable compact branding are unavailable.
+
+### 8.7 Design Tokens
+
+Establish centralized CSS custom properties for:
+
+- Primitive brand colors.
+- Light color tints.
+- Semantic colors.
+- Typography.
+- Font sizing.
+- Spacing.
+- Borders.
+- Shapes.
+- Navigation dimensions.
+- Component padding.
+- Activity visualization treatments.
+- Focus indicators.
+
+Feature components shall consume shared semantic tokens rather than repeatedly defining raw visual values.
+
+### 8.8 Status Colors
+
+Do not invent an approved semantic status palette.
+
+Use explicit labels, filled icons, borders, and accessible non-color indicators to distinguish status.
+
+Any additional status color proposals shall be documented separately.
+
+---
+
+## 9. Authentication Architecture
+
+### 9.1 Production Authentication
+
+The production application will utilize:
+
+- Ventura County VC Auth API.
+- Duo Multifactor Authentication.
+- Approved County employee identity integration.
+- Application-specific authorization.
+
+### 9.2 Prototype Authentication
+
+Create a development-only mock authentication implementation.
+
+The mock authentication experience shall support representative personas:
+
+- Employee.
+- Wellness Administrator.
+- System Administrator, if needed for demonstrating administrative access.
+
+The login screen may provide clearly labeled demonstration account selection.
+
+Do not request real County credentials.
+
+Do not invent production VC Auth API endpoints, request payloads, tokens, or Duo MFA contracts.
+
+### 9.3 Authentication Abstraction
+
+Establish replaceable authentication interfaces supporting:
+
+- Sign in.
+- Sign out.
+- Session initialization.
+- Current user retrieval.
+- Authentication state.
+- Session expiration.
+- User identity retrieval.
+- Roles and permissions.
+- Onboarding state.
+
+Keep mock authentication isolated from feature presentation.
+
+The production County authentication adapter shall be able to replace the mock implementation without requiring redesign of the application shell or feature pages.
+
+### 9.4 Route Protection
+
+Establish:
+
+- Authentication guard.
+- Employee access guard.
+- Administration access guard.
+- Permission guard where appropriate.
+- Feature availability guard.
+- Onboarding guard.
+
+Administrative routes shall not be available to an ordinary employee demonstration persona.
+
+Document that frontend route guards and mock permissions are demonstration controls and not production security enforcement.
+
+### 9.5 Portal Switching
+
+Authorized Wellness Administrator personas shall be able to switch between:
+
+- Their personal Employee Wellness Portal.
+- The Wellness Administration Portal.
+
+Portal switching shall preserve the demonstration session.
+
+Ordinary employee personas shall not see the Administration Portal switching action.
+
+---
+
+## 10. Public Application Experience
+
+### 10.1 Landing Page
+
+Generate a professional County-branded public landing page.
+
+Include:
+
+- Ventura County Health & Wellness application identity.
+- Platform introduction.
+- Sign In action.
+- Employee wellness program overview.
+- Daily activity tracking introduction.
+- Wellness incentive information.
+- Mobile application information.
+- Employee support information.
+- Link to the existing County Wellness website.
+- Privacy and accessibility links.
+
+Do not include:
+
+- Pricing plans.
+- Commercial subscriptions.
+- Advertising.
+- Payment processing.
+- Commercial marketing unrelated to County employee wellness.
+
+### 10.2 Login Page
+
+Generate a County-branded Login Page containing:
+
+- County employee sign-in information.
+- Demonstration authentication action.
+- Duo MFA explanation.
+- Authentication status examples.
+- Account support information.
+
+Clearly identify prototype authentication.
+
+### 10.3 Employee Onboarding
+
+Generate a representative resumable onboarding experience containing:
+
+1. Employee welcome.
+2. Employee identity confirmation.
+3. Profile initialization.
+4. Privacy and activity-data explanation.
+5. Wellness program introduction.
+6. Mobile application setup guidance.
+7. Health platform setup guidance.
+8. Onboarding completion.
+
+Because this is a Web application, do not attempt to request native Apple HealthKit or Android Health Connect permissions.
+
+The onboarding experience shall guide employees to the corresponding native application.
+
+### 10.4 Additional Public Pages
+
+Generate appropriate:
+
+- Help.
+- Privacy Notice placeholder.
+- Accessibility Statement placeholder.
+- Mobile Applications information.
+- Access Denied.
+- Not Found.
+
+Policy placeholders shall not be presented as approved County policy.
+
+---
+
+## 11. Authenticated Application Shell
+
+### 11.1 Primary Navigation Architecture
+
+Both the Employee Wellness Portal and Wellness Administration Portal shall use Side Menu Navigation.
+
+Establish reusable Angular components for:
+
+- AuthenticatedShell.
+- SideMenu.
+- SideMenuHeader.
+- NavigationGroup.
+- NavigationItem.
+- ApplicationHeader.
+- UserMenu.
+- NotificationIndicator.
+- PortalSwitcher.
+- PageHeader.
+- ContentContainer.
+
+### 11.2 Desktop Layout
+
+The desktop shell shall include:
+
+- Left Side Menu.
+- Compact Application Header.
+- Main Content Area.
+- Selected navigation indicators.
+- User profile menu.
+- Notifications access.
+- Administrative portal switching where authorized.
+
+### 11.3 Side Menu States
+
+Support:
+
+- Expanded desktop Side Menu.
+- Collapsed desktop Side Menu.
+- Icon-based collapsed navigation.
+- Accessible navigation labels.
+- Active route indicators.
+- Grouped navigation.
+- Responsive mobile Web overlay Drawer.
+
+### 11.4 Responsive Behavior
+
+For smaller Web screen sizes:
+
+- Use an overlay Side Menu Drawer.
+- Preserve the same navigation destinations.
+- Support accessible open and close actions.
+- Support overlay dismissal.
+- Support keyboard dismissal.
+- Manage focus appropriately.
+- Close navigation after destination selection.
+
+Do not introduce Bottom Navigation into the Angular Web Application.
+
+### 11.5 Employee and Administrative Shells
+
+Employee and administrative navigation shall remain clearly distinguishable.
+
+Both experiences shall share the same Design System and reusable layout components.
+
+Administrative pages may use wider content regions to support tables, reports, filters, and data-oriented workflows.
+
+---
+
+## 12. Employee Wellness Portal Navigation
+
+Generate the following navigation structure.
+
+### Overview
+
+- Dashboard.
+
+### My Wellness
+
+- Activity.
+- Wellness Programs.
+- Rewards.
+- Health Connections.
+
+### Information and Support
+
+- Announcements.
+- Wellness Resources.
+- Help & Support.
+
+### Account
+
+- My Profile.
+- Settings.
+
+Notifications shall be accessible through the Application Header.
+
+Sign Out shall be accessible through the user account menu.
+
+Optional engagement functionality shall remain behind feature configuration.
+
+Optional destinations include:
+
+- Challenges.
+- Achievements.
+- Leaderboards.
+- Groups.
+- Community.
+- Messages.
+
+Do not allow optional social functionality to dominate the initial employee experience.
+
+---
+
+## 13. Employee Dashboard
+
+The Employee Dashboard is a primary visual design and functional priority.
+
+Generate a polished dashboard consistent with the supplied Design System.
+
+### 13.1 Dashboard Header
+
+Include:
+
+- Employee greeting.
+- Current simulated date.
+- Appropriate wellness introduction.
+
+### 13.2 Daily Activity
+
+Create a prominent Daily Step Card containing:
+
+- Today's eligible steps.
+- Daily step requirement.
+- Step progress ring.
+- Percentage of daily goal.
+- Goal completion status.
+- Last successful synchronization.
+- Activity information status.
+- View Activity action.
+
+Use fictional example data:
+
+- Today's eligible steps: 6,420.
+- Daily step requirement: 5,000.
+- Daily goal completion: Achieved.
+- Daily goal percentage: 128.4%.
+
+The progress ring may visually cap at 100 percent while retaining the actual step total.
+
+### 13.3 Wellness Incentive Progress
+
+Create a prominent Incentive Progress Card containing:
+
+- Active 2027 Wellness Incentive.
+- Completed qualifying days.
+- Required qualifying days.
+- Remaining qualifying days.
+- Program completion percentage.
+- Program dates.
+- Qualification status.
+- View Rewards action.
+
+Use fictional example values:
+
+- Completed qualifying days: 156.
+- Required qualifying days: 220.
+- Remaining qualifying days: 64.
+- Program completion percentage: 70.91%.
+
+Use a light-tinted surface rather than an unnecessarily dark incentive card.
+
+### 13.4 Recent Activity
+
+Include:
+
+- Seven-day activity chart.
+- Daily step totals.
+- Daily goal reference.
+- Qualifying-day indicators.
+- Missing-data representation.
+- Activity History action.
+
+### 13.5 Health Connections
+
+Include:
+
+- Reported health platform.
+- Last successful synchronization.
+- Synchronization status.
+- Appropriate employee guidance.
+- Health Connections action.
+
+Do not imply that the Web Application directly synchronizes a mobile health store.
+
+### 13.6 Announcements
+
+Include recent published Wellness Team announcements.
+
+Provide access to announcement details.
+
+### 13.7 Dashboard Data
+
+All Dashboard values shall be derived from the centralized mock data and application services.
+
+Do not independently hardcode unrelated Dashboard statistics.
+
+---
+
+## 14. Activity Tracking Experience
+
+### 14.1 Activity Page
+
+Generate a unified Activity experience.
+
+Include appropriate feature-level tabs or internal navigation:
+
+- Overview.
+- History.
+- Personal Goals.
+- Insights, if enabled.
+
+### 14.2 Activity Overview
+
+Display:
+
+- Selected date.
+- Recorded steps, where appropriate.
+- Eligible steps.
+- Daily step requirement.
+- Daily progress.
+- Goal completion status.
+- Synchronization information.
+- Activity source summary.
+
+### 14.3 Activity History
+
+Generate a substantive historical activity experience containing:
+
+- Calendar view.
+- Daily activity list.
+- Weekly activity.
+- Monthly activity.
+- Date-range filtering.
+- Month navigation.
+- Selected date interaction.
+- Daily activity detail.
+
+### 14.4 Activity Calendar
+
+The calendar shall distinguish between:
+
+- Qualifying days.
+- Below-goal days.
+- Confirmed zero-activity days.
+- Missing-data days.
+- Pending synchronization.
+- Pending validation.
+- Future dates.
+- Selected dates.
+
+Do not communicate these distinctions exclusively through color.
+
+### 14.5 Daily Activity Detail
+
+Provide:
+
+- Activity date.
+- Recorded step total where available.
+- Eligible step total.
+- Goal threshold.
+- Qualification status.
+- Synchronization timestamp.
+- Source summary.
+- Missing or unresolved activity information.
+
+### 14.6 Personal Goals
+
+Generate representative functionality for:
+
+- Viewing personal goals.
+- Creating a personal daily step goal.
+- Updating a personal goal.
+- Viewing personal goal progress.
+
+Personal goals shall not modify official County incentive requirements.
+
+### 14.7 Manual Activity Restriction
+
+Do not provide employee controls for:
+
+- Manually entering official steps.
+- Adding arbitrary steps.
+- Editing synchronized step totals.
+- Overriding activity qualification.
+
+---
+
+## 15. Wellness Programs
+
+Generate:
+
+- Wellness Programs directory.
+- Program cards.
+- Program Detail Page.
+- Active programs.
+- Upcoming programs.
+- Historical programs.
+- Program requirements.
+- Program participation status.
+- Program progress.
+
+Program functionality shall support configurable future wellness programs.
+
+Do not permanently assume that the platform will contain only the 2027 step incentive.
+
+Where enrollment behavior is not finalized, provide clearly labeled demonstration participation states rather than inventing a confirmed production enrollment policy.
+
+---
+
+## 16. Rewards and Incentive Programs
+
+### 16.1 Initial Program Configuration
+
+Use the following established configuration:
+
+| Attribute | Value |
+|---|---|
+| Program | 2027 Wellness Incentive |
+| Start Date | January 1, 2027 |
+| End Date | September 30, 2027 |
+| Total Program Days | 273 |
+| Daily Eligible Steps | 5,000 |
+| Required Qualifying Days | 220 |
+| Qualification Thresholds | One |
+| Eligible Population | All Ventura County employees |
+
+Program dates are inclusive.
+
+### 16.2 Rewards Page
+
+Generate a Rewards Page displaying:
+
+- Active incentive programs.
+- Qualification requirements.
+- Program dates.
+- Completed qualifying days.
+- Remaining qualifying days.
+- Incentive progress.
+- Qualification status.
+- Historical rewards where appropriate.
+
+### 16.3 Reward Detail
+
+Generate a Reward Detail Page displaying:
+
+- Program description.
+- Daily activity requirement.
+- Required qualifying days.
+- Employee progress.
+- Historical qualifying days.
+- Program calendar.
+- Remaining program days.
+- Verification status.
+- Relevant program instructions.
+
+### 16.4 Qualification Rules
+
+A day qualifies when the employee has at least 5,000 eligible steps within an applicable program day.
+
+An employee satisfies the initial activity requirement upon completing at least 220 qualifying days.
+
+Count each applicable qualifying date only once.
+
+Do not count activity outside the program period.
+
+Do not count missing or pending-validation activity as officially qualifying.
+
+### 16.5 Qualification Lifecycle
+
+Distinguish between:
+
+- Not started.
+- In progress.
+- Activity requirement achieved.
+- Pending verification.
+- Verified qualification.
+- Final incentive approval, where applicable.
+
+Completion of the step requirement shall not automatically imply financial reward approval or distribution.
+
+### 16.6 Configurable Program Data
+
+Store the initial program configuration in centralized typed mock models.
+
+Do not scatter hardcoded dates, thresholds, or qualifying-day counts throughout components.
+
+---
+
+## 17. Health Connections
+
+The Web Application displays health integration information reported by the shared backend.
+
+It does not directly retrieve native health data.
+
+### 17.1 Health Connections Page
+
+Generate a substantive Health Connections Page displaying:
+
+- Reported health platform.
+- Apple HealthKit or Android Health Connect.
+- Associated mobile application information.
+- Available activity source information.
+- Last successful retrieval, where reported.
+- Last successful backend synchronization.
+- Synchronization status.
+- Historical coverage.
+- Synchronization history.
+- Troubleshooting guidance.
+
+### 17.2 Mobile Health Architecture
+
+The intended production data flow is:
+
+Activity Tracking Device → Mobile Health Platform → Native Mobile Application → Shared Backend → Angular Web Application.
+
+### 17.3 Web Refresh
+
+The Web Application may provide an action such as:
+
+Refresh Activity Data.
+
+This action shall refresh data from the mock backend repository.
+
+Do not label a Web data refresh as direct native health synchronization.
+
+### 17.4 Historical Synchronization
+
+Explain that native mobile applications support historical activity retrieval extending at least 365 days where data and authorization are available.
+
+The Web Application may display:
+
+- Historical coverage.
+- Missing activity periods.
+- Most recent recovery operation.
+- Historical synchronization guidance.
+- Mobile application instructions.
+
+Do not implement browser-based HealthKit or Health Connect access.
+
+### 17.5 Health Status Accuracy
+
+Represent appropriate states:
+
+- Setup required.
+- Activity received.
+- Synchronization pending.
+- Recently synchronized.
+- Synchronization delayed.
+- Synchronization failed.
+- Historical access limited.
+- Status unavailable.
+
+For Apple HealthKit, do not infer definite read authorization solely from completion of a permission request.
+
+---
+
+## 18. Employee Communications
+
+### 18.1 Notifications
+
+Generate a Notifications Page containing:
+
+- Notification history.
+- Unread count.
+- Read and unread states.
+- Mark as read.
+- Mark all as read.
+- Notification category.
+- Relevant application navigation.
+- Notification preferences.
+
+### 18.2 Announcements
+
+Generate:
+
+- Announcements directory.
+- Announcement cards.
+- Announcement detail.
+- Publication date.
+- Program-related announcements.
+- Appropriate audience handling in mock data.
+
+Only published announcements applicable to the current demonstration employee shall appear.
+
+### 18.3 Wellness Resources
+
+Provide access to:
+
+https://wellness.venturacounty.gov/
+
+Include appropriate representative resource links and Wellness Team support information.
+
+Do not establish an unnecessary independent content management system.
+
+---
+
+## 19. Employee Profile and Settings
+
+### 19.1 My Profile
+
+Generate a profile experience displaying:
+
+- First name.
+- Last name.
+- Display name.
+- County username.
+- Employee ID.
+- Email address.
+- Agency.
+- Department.
+- Account information.
+- Wellness program participation.
+- Personal goals.
+- Health connection summary.
+
+County-managed identity information shall be read-only in the prototype unless representing an explicitly approved correction workflow.
+
+### 19.2 Settings
+
+Generate representative settings for:
+
+- Account preferences.
+- Notification preferences.
+- Privacy preferences.
+- Health connection information.
+- Appearance preferences, where supported.
+- Application information.
+- Account support.
+
+Do not represent prototype privacy controls as completed production privacy or consent workflows.
+
+### 19.3 Help & Support
+
+Generate:
+
+- Getting started.
+- Frequently asked questions.
+- Mobile application setup.
+- Apple Health guidance.
+- Health Connect guidance.
+- Wearable setup guidance.
+- Historical synchronization guidance.
+- Missing activity troubleshooting.
+- Incentive qualification information.
+- Wellness Team support information.
+
+Use placeholders for unverified device-specific setup instructions or support contact details.
+
+---
+
+## 20. Wellness Administration Portal
+
+The Wellness Administration Portal shall be a distinct permission-controlled experience within the same Angular application.
+
+It shall utilize the shared Design System and Side Menu Navigation.
+
+### 20.1 Administrative Navigation
+
+#### Overview
+
+- Dashboard.
+
+#### People & Organization
+
+- Employees.
+- Agencies.
+
+#### Wellness Management
+
+- Wellness Programs.
+- Incentive Programs.
+
+#### Activity & Reporting
+
+- Activity Records.
+- Reports & Exports.
+
+#### Communications
+
+- Announcements.
+- Notification Management.
+
+#### Operations
+
+- Health Integrations.
+- Employee Support.
+
+#### System
+
+- Roles & Permissions.
+- Audit Logs.
+- System Settings.
+
+Optional group and challenge administration may be feature-gated.
+
+---
+
+## 21. Administration Dashboard
+
+Generate a professional operational Dashboard.
+
+Include representative metrics for:
+
+- Registered employees.
+- Active wellness program participants.
+- Employees achieving the daily goal.
+- Employees satisfying the incentive activity requirement.
+- Employees pending verification.
+- Recent synchronization coverage.
+- Employees requiring synchronization assistance.
+- Active wellness programs.
+
+Include:
+
+- Program participation chart.
+- Incentive qualification overview.
+- Synchronization health overview.
+- Agency participation overview.
+- Active wellness programs.
+- Administrative quick actions.
+
+All metrics shall be derived from the shared synthetic dataset.
+
+Do not display fictional aggregate counts inconsistent with the available employee records.
+
+Prioritize aggregate information over unnecessary employee-level health information.
+
+---
+
+## 22. Employee Administration
+
+### 22.1 Employee Directory
+
+Generate a functional employee directory containing:
+
+- Employee name.
+- Employee ID.
+- County username.
+- Agency.
+- Department.
+- Account status.
+- Program participation.
+- Qualifying-day progress.
+- Last synchronization.
+
+Include:
+
+- Employee search.
+- Agency filtering.
+- Department filtering.
+- Account status filtering.
+- Program participation filtering.
+- Pagination.
+- Sorting.
+- Employee Detail navigation.
+
+### 22.2 Employee Detail
+
+Generate an Employee Detail Page with appropriate internal sections:
+
+- Overview.
+- Identity.
+- Program Participation.
+- Activity Records.
+- Incentive Qualification.
+- Health Connections.
+- Support.
+
+Display employee-specific data from the same repository used by the Employee Wellness Portal.
+
+Administrative access shall depend on the demonstration user's permissions.
+
+Agency membership alone shall not grant access to another employee's health records.
+
+### 22.3 Employee Management
+
+Provide representative administrative workflows where appropriate.
+
+Do not introduce arbitrary administrative editing of official step totals or unrestricted identity modification.
+
+---
+
+## 23. Agency Administration
+
+Generate a representative Agency Management Page containing:
+
+- Agency directory.
+- Department information.
+- Employee associations.
+- Participation metrics.
+- Program participation summaries.
+- Appropriate agency filters.
+
+Use the shared OrganizationUnit and EmployeeOrganizationMembership models.
+
+Do not independently define inconsistent agency lists across feature pages.
+
+---
+
+## 24. Wellness Program Administration
+
+### 24.1 Program Directory
+
+Generate:
+
+- Draft programs.
+- Active programs.
+- Upcoming programs.
+- Closed programs.
+- Archived programs.
+- Program search.
+- Program filters.
+- Program creation.
+- Program editing.
+
+### 24.2 Program Editor
+
+Generate a functional representative program configuration experience.
+
+Include:
+
+1. General information.
+2. Program dates.
+3. Eligibility.
+4. Participation configuration.
+5. Activity requirements.
+6. Incentive requirements.
+7. Review and publication.
+
+### 24.3 Initial Program
+
+Provide an existing demonstration configuration for the 2027 Wellness Incentive.
+
+Allow an administrator to create or edit a separate draft program using mock application state.
+
+Validate:
+
+- Required program name.
+- Valid date range.
+- Nonnegative activity requirements.
+- Required qualifying days not exceeding available program days.
+- Appropriate eligibility information.
+
+### 24.4 Program Lifecycle
+
+Support representative draft, preview, and publication interactions.
+
+Published program rules shall not be arbitrarily modified in a way that silently changes existing employee qualification history.
+
+Represent rule versioning or clearly explain that detailed production modification and verification policies will be implemented subsequently.
+
+---
+
+## 25. Incentive Program Administration
+
+Generate an Incentive Program Management experience containing:
+
+- Incentive directory.
+- Associated wellness program.
+- Qualification requirements.
+- Employee participation.
+- Qualification progress.
+- Employees satisfying activity requirements.
+- Pending verification.
+- Verified qualification.
+- Historical program records.
+- Reporting access.
+
+Provide representative incentive verification interactions through mock services.
+
+Keep activity achievement, verification, and final incentive approval distinct.
+
+Do not implement payment processing or financial reward distribution.
+
+---
+
+## 26. Activity Records Administration
+
+Generate an Activity Records Page containing:
+
+- Employee search.
+- Employee filter.
+- Agency filter.
+- Date-range selection.
+- Daily eligible step records.
+- Qualifying-day status.
+- Missing-data status.
+- Validation status.
+- Synchronization information.
+
+Provide appropriate filtering, sorting, and pagination.
+
+Use the authoritative mock DailyActivitySummary records.
+
+Do not introduce unrestricted manual step editing.
+
+Any discrepancy review experience shall be represented as a controlled support or review workflow rather than directly increasing employee activity totals.
+
+---
+
+## 27. Reporting and CSV Exports
+
+Reporting is a core stakeholder requirement and a high-priority prototype feature.
+
+### 27.1 Reports & Exports Page
+
+Generate a functional reporting experience containing:
+
+- Report type selection.
+- Date-range selection.
+- Entire program period selection.
+- All available dates option.
+- Total activity reporting options.
+- Employee filtering.
+- Agency filtering.
+- Department filtering where applicable.
+- Program filtering.
+- Incentive qualification filtering.
+- Report preview.
+- CSV download.
+- Export history.
+
+### 27.2 Stakeholder CSV Contract
+
+Review the supplied Sample Export.csv.
+
+The employee step report shall follow the employee-per-row structure:
+
+    EEID,Username,First Name,Last Name,Date Range,"# days 5,000+",1/2/2027,1/3/2027,1/4/2027,...
+
+The supplied sample contains dynamically represented daily date columns.
+
+Preserve the fixed column names and their order:
+
+1. EEID.
+2. Username.
+3. First Name.
+4. Last Name.
+5. Date Range.
+6. # days 5,000+.
+
+Generate subsequent individual date columns dynamically according to the selected reporting period.
+
+### 27.3 Report Data Architecture
+
+Do not store dates as independent fields in the logical employee entity.
+
+Maintain normalized daily activity records.
+
+Generate the employee-per-row report by projecting and pivoting DailyActivitySummary records into the requested reporting date columns.
+
+### 27.4 Prototype Report Conventions
+
+For the prototype:
+
+- Treat EEID as a string.
+- Preserve leading zeros where present.
+- Format daily column headers consistently with the supplied sample.
+- Treat date ranges as inclusive.
+- Represent missing activity using a blank CSV field.
+- Represent confirmed zero activity using numeric zero.
+- Count dates with at least 5,000 eligible steps.
+- Do not count missing or pending-validation records as qualifying days.
+- Distinguish report-period qualifying-day counts from full-program incentive progress.
+
+Blank-versus-zero treatment, Date Range formatting, and total-only or no-date reporting semantics remain proposed conventions requiring stakeholder confirmation.
+
+Do not present them as finalized stakeholder rules.
+
+### 27.5 CSV Export Functionality
+
+Implement an actual working client-side CSV download using fictional employee records.
+
+The generated CSV shall:
+
+- Contain one row per applicable employee.
+- Respect active reporting filters.
+- Contain the selected date columns.
+- Correctly escape commas, quotes, and line breaks.
+- Protect externally supplied text fields against spreadsheet formula injection.
+- Use consistent date formatting.
+- Contain derived qualifying-day totals.
+
+Production export generation will subsequently be implemented through authorized backend services.
+
+### 27.6 Report Preview
+
+Provide a preview table that corresponds to the generated CSV.
+
+Support horizontal scrolling for large reporting periods.
+
+For long periods, maintain usable employee identity columns and an accessible table structure.
+
+### 27.7 Export History
+
+Generate a mock Export History experience containing:
+
+- Report type.
+- Reporting period.
+- Requested date.
+- Requested by.
+- Export status.
+- Record count.
+- Representative download availability.
+
+Do not claim that prototype files have been securely stored on production infrastructure.
+
+---
+
+## 28. Announcements Administration
+
+Generate:
+
+- Announcement directory.
+- Draft announcements.
+- Published announcements.
+- Archived announcements.
+- Announcement creation.
+- Announcement editing.
+- Announcement preview.
+- Publication controls.
+
+Support representative fields:
+
+- Title.
+- Content.
+- Publication date.
+- Expiration date, where applicable.
+- Audience.
+- Associated wellness program.
+
+Publishing an announcement through the mock administrative service shall update the employee-facing Announcements experience.
+
+This interaction is important for demonstrating that the Employee Portal and Administration Portal share the same underlying application data.
+
+Sanitize or safely render announcement content. Do not introduce unsafe arbitrary HTML execution.
+
+---
+
+## 29. Notification Administration
+
+Generate representative configuration functionality for:
+
+- Daily goal reminders.
+- Missing activity reminders.
+- Synchronization alerts.
+- Health connection reminders.
+- Program reminders.
+- Program deadlines.
+- Incentive progress updates.
+- Incentive completion notifications.
+- Wellness announcements.
+
+Include applicable:
+
+- Enabled and disabled configuration.
+- Notification category.
+- Frequency.
+- Audience.
+- Approved delivery channels.
+
+Changes shall update prototype configuration state.
+
+Do not send actual emails, SMS messages, or push notifications.
+
+---
+
+## 30. Health Integrations Administration
+
+Generate an operational Health Integrations Page displaying:
+
+- Reported Apple HealthKit connections.
+- Reported Health Connect connections.
+- Synchronization coverage.
+- Recent synchronization activity.
+- Failed synchronization attempts.
+- Historical coverage.
+- Employees requiring assistance.
+- Synchronization error categories.
+
+Provide appropriate:
+
+- Platform filtering.
+- Synchronization status filtering.
+- Employee search.
+- Sync history navigation.
+- Support actions.
+
+Use the logical HealthConnection, HealthCapabilitySnapshot, SyncRun, SyncCoverage, and SyncIssue models.
+
+Do not expose raw native health samples or unapproved detailed device information.
+
+---
+
+## 31. Employee Support and Governance
+
+### 31.1 Employee Support
+
+Generate a representative support experience for:
+
+- Employee account lookup.
+- Health connection troubleshooting.
+- Missing activity investigation.
+- Synchronization issues.
+- Identity association problems.
+- Support case status.
+- Support escalation.
+
+A full independent IT ticketing system is not required.
+
+### 31.2 Roles & Permissions
+
+Generate a representative system administration interface for viewing:
+
+- Application roles.
+- Permissions.
+- Role assignments.
+- Administrative capabilities.
+
+Production authorization policies will be established through subsequent architecture and implementation.
+
+### 31.3 Audit Logs
+
+Generate a synthetic audit history for applicable demonstration operations such as:
+
+- Program configuration.
+- Announcement publication.
+- Report generation.
+- Incentive verification.
+- Administrative actions.
+
+Do not represent client-side prototype logs as authoritative production audit evidence.
+
+### 31.4 System Settings
+
+Provide representative settings for:
+
+- Application feature availability.
+- Program configuration overview.
+- Application environment information.
+- Application version.
+
+Do not expose infrastructure secrets or production credentials.
+
+---
+
+## 32. Platform Data Model Implementation
+
+### 32.1 Data Model Inventory
+
+Use platform.data-model-inventory.md as the primary logical data architecture reference.
+
+The inventory contains 92 logical models covering:
+
+- Identity, organization, and access.
+- Health integration and synchronization.
+- Activity and integrity.
+- Wellness programs and incentives.
+- Communications and support.
+- Optional engagement.
+- Administration, reporting, and governance.
+
+The inventory does not require generating 92 database tables or independently implementing every entity in the scaffold.
+
+Implement the typed models necessary to support the approved prototype experiences.
+
+### 32.2 Identity Models
+
+Establish relevant TypeScript models for:
+
+- Employee.
+- UserAccount.
+- UserProfile.
+- OrganizationUnit.
+- EmployeeOrganizationMembership.
+- Role.
+- Permission.
+- UserRoleAssignment.
+- UserPreferences.
+- OnboardingProgress.
+
+Distinguish Employee, UserAccount, and UserProfile responsibilities.
+
+### 32.3 Health Models
+
+Establish relevant models for:
+
+- HealthConnection.
+- HealthCapabilitySnapshot.
+- ActivitySource.
+- SyncRun.
+- SyncBatch summary where needed.
+- SyncCoverage.
+- SyncIssue.
+
+Native-only synchronization checkpoints, HealthKit anchors, and Health Connect change tokens shall not be implemented as active browser storage mechanisms.
+
+### 32.4 Activity Models
+
+Establish relevant models for:
+
+- ActivityType.
+- DailyActivitySummary.
+- DailyActivityRevision, where represented.
+- PersonalGoal.
+- GoalProgress.
+- ActivityPeriodSummary.
+- EmployeeDashboard.
+
+Raw ActivityRecord and validation-policy types may be defined where necessary for architectural completeness, but the ordinary Web employee experience shall consume daily summaries.
+
+### 32.5 Program and Incentive Models
+
+Establish relevant models for:
+
+- WellnessProgram.
+- ProgramEdition.
+- ProgramEligibilityRule.
+- ProgramParticipation.
+- IncentiveDefinition.
+- IncentiveRuleVersion.
+- IncentiveDayEvaluation.
+- IncentiveProgress.
+- IncentiveQualification.
+
+Maintain a clear distinction between program definition, annual edition, employee participation, qualification rules, daily evaluation, progress, and verified qualification.
+
+### 32.6 Communications Models
+
+Establish appropriate typed models for:
+
+- Announcement.
+- AnnouncementAudience.
+- Notification.
+- Notification preferences.
+- Notification configuration.
+- Employee support information.
+
+Use canonical inventory names and relationships wherever applicable.
+
+### 32.7 Reporting Models
+
+Establish relevant models for:
+
+- Report configuration.
+- Report filters.
+- Report execution.
+- EmployeeStepExportRow.
+- Export history.
+- Administrative Dashboard.
+
+### 32.8 Modeling Standards
+
+Use:
+
+- PascalCase for model names.
+- camelCase for properties.
+- Typed identifiers.
+- Explicit nullable values.
+- ISO date-only strings for calendar dates.
+- ISO timestamps for events.
+- Explicit status types.
+- Nonnegative integer activity counts.
+- Consistent relationship identifiers.
+
+Represent missing activity as null rather than zero.
+
+Use America/Los_Angeles as the provisional demonstration program timezone and document that production activity-day boundaries require approval.
+
+---
+
+## 33. Centralized Synthetic Data
+
+### 33.1 Synthetic Dataset
+
+Create a centralized, deterministic synthetic dataset.
+
+All application pages shall consume the same dataset through appropriate repositories and services.
+
+Do not create unrelated page-specific employee records.
+
+### 33.2 Employee Records
+
+Generate a representative dataset of approximately 100–150 fictional employees across fictionalized or approved reference County agency categories.
+
+Include:
+
+- Unique fictional employee identifiers.
+- Fictional usernames.
+- Fictional names.
+- Fictional email addresses.
+- Agency and department associations.
+- Account statuses.
+- Registration information.
+- Program participation.
+- Health connection information.
+- Synchronization status.
+
+Use DEMO-prefixed identifiers and reserved example email domains.
+
+Do not use real County employee records.
+
+### 33.3 Demonstration Date
+
+Use July 15, 2027 as the centralized simulated application date.
+
+Display a persistent or readily visible prototype indicator identifying the application as a demonstration with synthetic data and a simulated date.
+
+Use the simulated date consistently for:
+
+- Today's activity.
+- Recent activity.
+- Program progress.
+- Notifications.
+- Announcements.
+- Synchronization history.
+- Reporting defaults.
+
+Do not use the actual system date to independently calculate contradictory demonstration progress.
+
+### 33.4 Primary Employee Fixture
+
+Create a primary demonstration employee with:
+
+- Today's eligible steps: 6,420.
+- Daily step goal: 5,000.
+- Completed qualifying days: 156.
+- Required qualifying days: 220.
+- Remaining qualifying days: 64.
+
+Generate underlying historical daily records so that exactly 156 distinct applicable dates satisfy the daily threshold through the simulated date, including today's qualifying activity.
+
+Include:
+
+- Below-goal days.
+- At least one missing-data day.
+- At least one confirmed zero-activity day.
+- Representative pending-validation or synchronization states.
+
+Ensure that the Dashboard, Activity History, Rewards, Employee Administration, and exported reports derive consistent values from these same records.
+
+### 33.5 Historical Data
+
+Generate sufficient historical activity to demonstrate:
+
+- Daily activity.
+- Weekly activity.
+- Monthly activity.
+- Program-period activity.
+- Historical synchronization coverage.
+- Missing-data recovery scenarios.
+
+Do not generate completed activity on future dates relative to the simulated date.
+
+### 33.6 Additional Employee Scenarios
+
+Include representative employees with:
+
+- No connected health platform.
+- Recent successful synchronization.
+- Delayed synchronization.
+- Historical access limitations.
+- Missing activity dates.
+- Low program progress.
+- High program progress.
+- An expired or inactive account, where appropriate.
+
+Ensure qualification statuses are mathematically consistent with the number of elapsed program days.
+
+Because the simulated date is July 15, 2027, no employee can yet have completed 220 qualifying days in the initial program.
+
+Use an alternate explicitly labeled later-date or historical-program fixture when demonstrating completed qualification.
+
+### 33.7 Derived Metrics
+
+Calculate administrative metrics from the synthetic records.
+
+Do not display thousands of registered employees unless the underlying fixture or a clearly identified independent aggregate scenario actually supports those values.
+
+### 33.8 Fixture Generation
+
+Prefer deterministic fixture generation over enormous manually maintained mock JSON files.
+
+Use stable identifiers and a reproducible seed.
+
+---
+
+## 34. Mock Service and Repository Architecture
+
+### 34.1 Service Abstractions
+
+Establish replaceable service or repository interfaces for:
+
+- Authentication.
+- Employee identity.
+- Employee profile.
+- Organization.
+- Activity.
+- Personal goals.
+- Health connections.
+- Synchronization.
+- Wellness programs.
+- Incentives.
+- Notifications.
+- Announcements.
+- Employee administration.
+- Reporting.
+- Support.
+- Governance.
+
+### 34.2 Mock Implementations
+
+Provide functional mock implementations supporting applicable:
+
+- List.
+- Detail.
+- Search.
+- Filter.
+- Sort.
+- Pagination.
+- Create.
+- Update.
+- Status transition.
+- Report generation.
+- Data refresh.
+
+Only implement mutations appropriate to the feature.
+
+Official step data shall remain read-only to employees.
+
+### 34.3 Asynchronous Interfaces
+
+Mock repositories should expose asynchronous interfaces suitable for replacement with HTTP-based implementations.
+
+Simulate representative:
+
+- Loading.
+- Success.
+- Empty results.
+- Recoverable failures.
+
+Avoid unnecessary artificial delays during ordinary prototype usage.
+
+### 34.4 Shared Data Consistency
+
+Employee and administrative experiences shall consume the same underlying data.
+
+Examples:
+
+- Publishing an announcement updates employee announcements.
+- Updating a personal goal updates the employee Activity experience.
+- Marking a notification as read updates the global unread count.
+- Administrative reports use the same daily records visible in employee activity history.
+- Employee Details use the same incentive progress visible in the employee Rewards experience.
+
+### 34.5 Prototype Persistence
+
+Use centralized in-memory state for synthetic domain records.
+
+Optional browser persistence may be used for nonsensitive demonstration preferences and clearly identified synthetic state.
+
+Provide a Reset Demo Data action.
+
+Do not store real employee activity, credentials, or production authentication artifacts in browser storage.
+
+### 34.6 Future Production Integration
+
+Establish a clear adapter boundary for replacing mock repositories with production API services.
+
+Do not invent production endpoint paths or request contracts.
+
+---
+
+## 35. Routing Architecture
+
+Establish functional Angular routes.
+
+### Public Routes
+
+- /
+- /login
+- /help
+- /privacy
+- /accessibility
+- /mobile-apps
+- /access-denied
+
+### Employee Routes
+
+- /app/dashboard
+- /app/onboarding
+- /app/activity
+- /app/activity/:date
+- /app/programs
+- /app/programs/:programId
+- /app/rewards
+- /app/rewards/:rewardId
+- /app/health-connections
+- /app/notifications
+- /app/announcements
+- /app/announcements/:announcementId
+- /app/resources
+- /app/profile
+- /app/settings
+- /app/help
+
+### Administrative Routes
+
+- /admin/dashboard
+- /admin/employees
+- /admin/employees/:employeeId
+- /admin/agencies
+- /admin/programs
+- /admin/programs/create
+- /admin/programs/:programId/edit
+- /admin/incentives
+- /admin/activity-records
+- /admin/reports
+- /admin/reports/history
+- /admin/announcements
+- /admin/announcements/create
+- /admin/announcements/:announcementId/edit
+- /admin/notifications
+- /admin/health-integrations
+- /admin/support
+- /admin/system/roles
+- /admin/system/audit-logs
+- /admin/system/settings
+
+Optional routes shall be enabled only through feature configuration.
+
+Establish appropriate default redirects and Not Found behavior.
+
+Use lazy-loaded feature routes where appropriate.
+
+---
+
+## 36. Reusable Angular Component Library
+
+Create reusable components aligned with the supplied Claude Design System.
+
+### General Components
+
+- Button.
+- Icon Button.
+- Card.
+- Section Header.
+- Page Header.
+- Status Label.
+- Badge.
+- Tooltip.
+- Divider.
+- Alert.
+- Dialog.
+- Drawer.
+
+### Form Components
+
+- Text Input.
+- Search Input.
+- Select.
+- Checkbox.
+- Radio Button.
+- Switch.
+- Date Picker.
+- Date Range Picker.
+- Segmented Control.
+- Filter Bar.
+- Validation Message.
+
+### Navigation Components
+
+- Side Menu.
+- Navigation Group.
+- Navigation Item.
+- Application Header.
+- User Menu.
+- Portal Switcher.
+- Breadcrumb.
+- Notification Indicator.
+
+### Wellness Components
+
+- Daily Step Card.
+- Step Progress Ring.
+- Daily Goal Progress.
+- Weekly Activity Chart.
+- Monthly Activity Chart.
+- Activity Calendar.
+- Activity Calendar Day.
+- Activity History Row.
+- Daily Activity Detail.
+- Personal Goal Card.
+
+### Health Components
+
+- Health Platform Card.
+- Synchronization Status.
+- Last Synchronization Display.
+- Historical Coverage.
+- Activity Source Row.
+- Synchronization History.
+- Health Setup Guidance.
+
+### Program Components
+
+- Wellness Program Card.
+- Program Requirement List.
+- Program Status.
+- Program Progress.
+- Incentive Progress Card.
+- Qualifying-Day Counter.
+- Incentive Progress Bar.
+- Qualification Status.
+
+### Administrative Components
+
+- Metric Card.
+- Data Table.
+- Sort Control.
+- Pagination.
+- Employee Directory Row.
+- Employee Detail.
+- Program Configuration Form.
+- Report Configuration.
+- Report Preview.
+- Export Status.
+- Announcement Editor.
+- Synchronization Overview.
+
+### Feedback Components
+
+- Loading State.
+- Skeleton.
+- Empty State.
+- Error State.
+- Offline State.
+- Pending State.
+- Confirmation Dialog.
+
+Avoid duplicating shared component implementations across feature pages.
+
+---
+
+## 37. Interaction and Prototype Quality
+
+The application shall provide meaningful working interactions.
+
+At minimum, ensure the following operate correctly:
+
+- Demonstration sign in.
+- Demonstration persona selection.
+- Sign out.
+- Employee onboarding.
+- Application navigation.
+- Expanded Side Menu.
+- Collapsed Side Menu.
+- Responsive Drawer.
+- Portal switching.
+- Activity calendar navigation.
+- Date-range filtering.
+- Daily activity selection.
+- Personal goal updates.
+- Program detail navigation.
+- Reward detail navigation.
+- Notification read states.
+- Employee directory search.
+- Employee filtering.
+- Pagination and sorting.
+- Program draft creation.
+- Program configuration validation.
+- Announcement creation.
+- Announcement preview.
+- Mock announcement publication.
+- Notification configuration.
+- Report filtering.
+- Report preview.
+- CSV download.
+- Demo data reset.
+
+Do not create prominent controls that have no implemented behavior without identifying them as unavailable or deferred.
+
+---
+
+## 38. Accessibility Requirements
+
+Incorporate accessibility throughout the application.
+
+Support:
+
+- Semantic HTML.
+- Keyboard navigation.
+- Visible focus indicators.
+- Accessible Side Menu and Drawer behavior.
+- Accessible dialogs.
+- Accessible forms.
+- Proper form labels.
+- Accessible validation messages.
+- Accessible data tables.
+- Appropriate heading hierarchy.
+- Text resizing.
+- Responsive reflow.
+- Screen reader compatibility.
+- Accessible progress indicators.
+- Reduced-motion preferences.
+- Accessible chart alternatives.
+
+Maintain appropriate text and essential interface contrast.
+
+Do not use pale tints as the sole indicator of an essential interactive boundary if contrast is insufficient.
+
+Do not communicate activity, synchronization, or qualification status through color alone.
+
+---
+
+## 39. Responsive Application Design
+
+### Desktop
+
+Optimize for:
+
+- Expanded and collapsed Side Menu.
+- Multi-column employee Dashboard.
+- Administrative tables.
+- Reporting interfaces.
+- Forms.
+- Wide data-oriented content layouts.
+
+### Tablet
+
+Support:
+
+- Adaptive navigation.
+- Responsive content grids.
+- Touch-friendly controls.
+- Appropriate table behavior.
+
+### Mobile Web
+
+Support:
+
+- Overlay Side Menu Drawer.
+- Single-column content.
+- Stacked activity cards.
+- Responsive calendars.
+- Accessible forms.
+- Responsive employee wellness experiences.
+
+The Web Application shall not adopt the native mobile applications' Bottom Navigation architecture.
+
+Administrative functionality shall remain usable on smaller screens, while desktop remains the primary optimization target for administrative operations.
+
+---
+
+## 40. Security and Privacy Boundaries
+
+The initial application shall use synthetic information only.
+
+Do not:
+
+- Connect to production County infrastructure.
+- Request real employee credentials.
+- Include real employee records.
+- Include real employee health information.
+- Include production authentication tokens.
+- Establish unapproved external analytics.
+- Introduce advertising SDKs.
+- Upload employee activity to external AI services.
+- Include production signing or infrastructure secrets.
+
+Protected routes and permissions shall be represented through replaceable mock authorization controls.
+
+Production security shall be implemented through subsequent approved authentication, backend authorization, privacy, and operational architecture.
+
+Clearly distinguish prototype security controls from production security enforcement.
+
+---
+
+## 41. Optional Feature Management
+
+Establish an initial feature availability configuration.
+
+Optional functionality may include:
+
+- Activity Insights.
+- Achievements.
+- Challenges.
+- Leaderboards.
+- Groups.
+- Community.
+- Employee Messaging.
+- Group Chat.
+- Agency Chat.
+
+Optional features may have lightweight scaffolded route or component boundaries.
+
+Keep these features disabled by default unless the supplied stakeholder requirements explicitly establish their inclusion in the initial release.
+
+Do not introduce production messaging, social networking, moderation, or leaderboard infrastructure at this stage.
+
+Core wellness and reporting functionality shall remain independent of optional engagement features.
+
+---
+
+## 42. Initial Quality Engineering
+
+Establish an initial testing foundation suitable for subsequent FP000 Quality Engineering implementation.
+
+### 42.1 Automated Testing
+
+Prepare the application for:
+
+- Angular unit testing.
+- Component testing.
+- Playwright end-to-end testing.
+
+### 42.2 Stable Test Identifiers
+
+Provide stable test identifiers where accessibility-based selectors are insufficient.
+
+Examples:
+
+- auth.demo-sign-in
+- shell.side-menu-toggle
+- shell.portal-switcher
+- navigation.dashboard
+- navigation.activity
+- dashboard.step-count
+- dashboard.incentive-progress
+- activity.calendar
+- activity.date-filter
+- rewards.qualifying-days
+- employees.search
+- employees.agency-filter
+- reports.start-date
+- reports.end-date
+- reports.generate-preview
+- reports.export-csv
+- announcements.publish
+
+### 42.3 Initial Test Scenarios
+
+Establish representative tests or documented test cases for:
+
+- Successful mock authentication.
+- Employee Dashboard access.
+- Unauthorized Administration Portal access.
+- Administrative portal switching.
+- Activity calendar navigation.
+- Incentive progress consistency.
+- Missing activity versus zero activity.
+- Report date-range filtering.
+- Dynamic CSV columns.
+- CSV qualifying-day calculation.
+- Announcement publication.
+- Notification read-state behavior.
+
+Do not introduce test bypasses that could later become production authentication vulnerabilities.
+
+---
+
+## 43. Build and Execution Requirements
+
+Generate a complete Angular project containing appropriate:
+
+- package.json.
+- Angular configuration.
+- TypeScript configuration.
+- Application source.
+- Route configuration.
+- Design System assets.
+- Dependency declarations.
+- Test configuration.
+- README.
+
+Provide appropriate package scripts for:
+
+- Development execution.
+- Production build.
+- Unit testing.
+- End-to-end testing, if configured.
+
+The application shall support a conventional local Angular development workflow.
+
+Document applicable commands, such as:
+
+    npm install
+    npm start
+    npm run build
+    npm test
+
+Do not require Gemini API credentials or an external production database for local prototype execution.
+
+The resulting source project shall be suitable for export into the Ventura County Health & Wellness Visual Studio Code Workspace.
+
+---
+
+## 44. Implementation Execution Sequence
+
+Generate the application in the following logical sequence.
+
+### Stage A — Reference Review
+
+- Review the supplied application guides.
+- Review the stakeholder requirements.
+- Review the Design System package.
+- Review the logical Data Model Inventory.
+- Review Sample Export.csv.
+- Identify conflicts and apply the latest stakeholder decisions.
+- Establish a concise implementation plan.
+
+### Stage B — Angular Foundation
+
+- Establish the Angular project.
+- Establish application configuration.
+- Establish route architecture.
+- Establish folder organization.
+- Establish shared Design System tokens.
+- Establish core reusable components.
+
+### Stage C — Data and Service Foundation
+
+- Establish typed domain models.
+- Establish deterministic synthetic data.
+- Establish mock repositories.
+- Establish authentication abstractions.
+- Establish feature availability configuration.
+- Establish application state.
+
+### Stage D — Application Shells
+
+- Establish Public Layout.
+- Establish Employee Shell.
+- Establish Administration Shell.
+- Establish Side Menu Navigation.
+- Establish responsive layouts.
+- Establish portal switching.
+
+### Stage E — Employee Wellness Experience
+
+- Generate Employee Dashboard.
+- Generate Activity experience.
+- Generate Wellness Programs.
+- Generate Rewards.
+- Generate Health Connections.
+- Generate employee communications.
+- Generate profile and settings.
+- Generate employee support.
+
+### Stage F — Wellness Administration
+
+- Generate Administration Dashboard.
+- Generate Employee Administration.
+- Generate Agency Administration.
+- Generate Program Administration.
+- Generate Incentive Administration.
+- Generate Activity Records.
+- Generate Reports & Exports.
+- Generate Announcements Administration.
+- Generate Notification Administration.
+- Generate Health Integrations.
+- Generate Support and Governance experiences.
+
+### Stage G — Functional Convergence
+
+- Connect all pages to shared repositories.
+- Validate consistent synthetic data.
+- Validate employee and administrative interactions.
+- Validate incentive calculations.
+- Validate CSV generation.
+- Validate navigation and permissions.
+
+### Stage H — Quality and Handoff
+
+- Validate responsive layouts.
+- Validate accessible interactions.
+- Validate application compilation.
+- Resolve build errors.
+- Review dependencies.
+- Document incomplete functionality.
+- Document architecture and assumptions.
+- Prepare the application for export.
+
+Do not stop after generating an implementation plan.
+
+Proceed with generation of the actual Angular project.
+
+---
+
+## 45. Initial Application Acceptance Criteria
+
+The initial application scaffold shall be considered acceptable when:
+
+1. The generated project is an actual Angular application.
+2. The project utilizes TypeScript and Angular standalone components.
+3. The project has a maintainable feature-oriented architecture.
+4. The application can execute using synthetic data without production infrastructure.
+5. Public application pages are available.
+6. Development-only authentication is functional.
+7. Employee onboarding is represented.
+8. Employee Wellness Portal is available.
+9. Wellness Administration Portal is available.
+10. Both authenticated experiences use Side Menu Navigation.
+11. Authorized portal switching is functional.
+12. Unauthorized administrative navigation is prevented within the mock experience.
+13. The supplied Design System has been translated into reusable Angular components.
+14. The application follows the stakeholder's lighter palette direction.
+15. The Employee Dashboard displays consistent activity and incentive information.
+16. Activity History and calendar interactions work.
+17. Wellness Programs and Rewards are represented.
+18. Health Connections accurately communicates native mobile integration boundaries.
+19. Employee search and filtering work.
+20. Program configuration interactions work.
+21. Report configuration and filtering work.
+22. CSV export produces the stakeholder-requested employee-per-row structure.
+23. CSV date columns are generated dynamically.
+24. Employee and administrative experiences share consistent data.
+25. Announcement publication updates the employee-facing experience.
+26. Optional features can remain disabled.
+27. Responsive layouts operate correctly.
+28. Important accessibility requirements are incorporated.
+29. No real employee information or County credentials are included.
+30. No unapproved authentication or database provider is introduced.
+31. Ordinary application operation does not require an AI API key.
+32. The application builds successfully in the supported environment or clearly documents unverified build requirements.
+33. Known limitations and deferred production functionality are documented.
+34. The source project is suitable for export into the VSCode Workspace.
+
+Meeting these criteria establishes prototype and scaffold readiness, not production readiness.
+
+---
+
+## 46. Out-of-Scope Production Implementation
+
+Do not attempt to complete the following during initial application generation:
+
+- Production VC Auth API integration.
+- Production Duo MFA integration.
+- County employee directory integration.
+- Production backend API implementation.
+- Production database implementation.
+- Physical database schema migrations.
+- Native HealthKit access.
+- Native Health Connect access.
+- Production health-data ingestion.
+- Production activity validation.
+- Production activity deduplication.
+- Production incentive verification.
+- Secure production report storage.
+- Actual notification delivery.
+- Production messaging infrastructure.
+- Production hosting and deployment.
+- County infrastructure provisioning.
+
+These capabilities will be completed through the GRD Foundation Waves and Feature Packet implementation process.
+
+---
+
+## 47. Final Deliverables
+
+Generate the following:
+
+### Deliverable 1 — Angular Application
+
+Complete Angular source project containing:
+
+- Public experience.
+- Authentication scaffold.
+- Employee Wellness Portal.
+- Wellness Administration Portal.
+- Functional navigation.
+- Shared application architecture.
+
+### Deliverable 2 — Angular Design System Implementation
+
+Reusable Angular components and centralized design tokens derived from the supplied Design System.
+
+### Deliverable 3 — Domain Model Foundation
+
+Typed TypeScript models aligned with the Platform Data Model Inventory.
+
+### Deliverable 4 — Synthetic Data and Services
+
+Centralized deterministic demonstration data, mock repositories, and replaceable service abstractions.
+
+### Deliverable 5 — Functional Reporting Prototype
+
+Working report configuration, preview, filtering, and stakeholder-format CSV export.
+
+### Deliverable 6 — Quality Engineering Foundation
+
+Stable test identifiers, appropriate test configuration, and representative tests or documented test scenarios.
+
+### Deliverable 7 — Application Documentation
+
+README containing:
+
+- Application overview.
+- Technology versions.
+- Project structure.
+- Build instructions.
+- Execution instructions.
+- Demonstration personas.
+- Simulated application date.
+- Design System integration.
+- Mock service architecture.
+- Data Model Inventory alignment.
+- Feature availability.
+- Known limitations.
+- Production integration boundaries.
+
+### Deliverable 8 — Generation Summary
+
+Provide a concise final summary identifying:
+
+- Generated application features.
+- Implemented routes.
+- Established reusable components.
+- Design System mappings.
+- Implemented domain models.
+- Implemented mock services.
+- Build and test results.
+- Known issues.
+- Outstanding assumptions.
+- Deferred functionality.
+- Recommended next implementation steps.
+
+Do not claim that builds, tests, or integrations were successfully executed unless they were actually executed and validated.
+
+---
+
+## 48. Final Instruction
+
+Generate the actual Ventura County Health & Wellness Angular Web Application.
+
+Prioritize:
+
+1. Design System convergence.
+2. Application architecture.
+3. Employee Dashboard quality.
+4. Functional employee wellness experiences.
+5. Functional Wellness Administration Portal.
+6. Shared domain models.
+7. Internally consistent synthetic data.
+8. Administrative reporting and CSV export.
+9. Responsive and accessible interactions.
+10. Maintainability and future production integration.
+
+The generated application shall be suitable for stakeholder demonstration and subsequent GRD Foundation and Feature Packet implementation.
+
+Do not return only a description of the intended application.
+
+Generate the application source and functional prototype.
