@@ -53,7 +53,11 @@
   --cov-accent-muted: var(--cov-sun-yellow-100);
   --cov-accent-border: var(--cov-sun-yellow-200);
 
-  /* Text Roles [BRAND / PROPOSED] */
+  /* Text Roles [BRAND / PROPOSED]
+   * Primary headings use Ocean Blue (#0033A1) or Brand Black (#000000).
+   * Primary body copy defaults to Brand Black (#000000) per County Brand Guidelines.
+   * Secondary/muted tones (#2D3748 / #4A5568) are [PROPOSED] strictly for secondary metadata & captions (WCAG AA >= 7:1 on white).
+   */
   --cov-text-default: #000000;
   --cov-text-secondary: #2D3748;
   --cov-text-muted: #4A5568;

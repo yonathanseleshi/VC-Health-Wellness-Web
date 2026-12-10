@@ -66,10 +66,10 @@ interface CalendarCell {
       </div>
 
       <!-- Non-color Legend -->
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 pb-3 border-b border-[#E6EBF6] text-xs text-[#2D3748]">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 pb-3 border-b border-[#E6EBF6] text-xs text-black">
         <span class="inline-flex items-center gap-1">
           <mat-icon class="icon-sm text-[#007934]" aria-hidden="true">check_circle</mat-icon>
-          Qualifying (&ge; 5,000)
+          Qualifying (&ge; {{ dailyGoal() | number }})
         </span>
         <span class="inline-flex items-center gap-1">
           <mat-icon class="icon-sm text-[#0033A1]" aria-hidden="true">directions_walk</mat-icon>

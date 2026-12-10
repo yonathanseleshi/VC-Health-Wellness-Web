@@ -16,6 +16,10 @@ import {StepProgressRing} from '../../../design-system/charts/step-progress-ring
 import {WeeklyActivityChart} from '../../../design-system/charts/weekly-activity-chart/weekly-activity-chart';
 import {IncentiveProgressCard} from '../../../design-system/components/incentive-progress-card/incentive-progress-card';
 import {formatLongDate} from '../../../shared/utilities/date.utils';
+import {
+  determineActivityCoverageState,
+  satisfiesStepThreshold,
+} from '../../../domain/rules/activity-incentive.rules';
 
 @Component({
   selector: 'app-employee-dashboard',
@@ -83,7 +87,7 @@ import {formatLongDate} from '../../../shared/utilities/date.utils';
             <div class="mt-5 flex flex-col sm:flex-row items-center gap-6">
               <app-step-progress-ring
                 [steps]="todayActivity()?.eligibleCount ?? null"
-                [goal]="5000"
+                [goal]="dailyThreshold()"
                 [size]="188"
               />
 
@@ -94,9 +98,9 @@ import {formatLongDate} from '../../../shared/utilities/date.utils';
                   </div>
                   <div class="text-sm font-medium text-black mt-0.5">
                     @if (todayGoalAchieved()) {
-                      You've reached today's 5,000-step requirement ({{ todayPercent() | number: '1.1-1' }}%).
+                      You've reached today's {{ dailyThreshold() | number }}-step requirement ({{ todayPercent() | number: '1.1-1' }}%).
                     } @else if (todayActivity()?.eligibleCount !== null && todayActivity()?.eligibleCount !== undefined) {
-                      {{ (5000 - (todayActivity()?.eligibleCount ?? 0)) | number }} steps remaining toward today's goal.
+                      {{ (dailyThreshold() - (todayActivity()?.eligibleCount ?? 0)) | number }} steps remaining toward today's goal.
                     } @else {
                       No synchronized activity received yet for today.
                     }
@@ -106,7 +110,7 @@ import {formatLongDate} from '../../../shared/utilities/date.utils';
                 <dl class="grid grid-cols-2 gap-3 text-sm">
                   <div>
                     <dt class="text-xs text-[#4A5568]">Daily Requirement</dt>
-                    <dd class="font-semibold text-black tabular-nums">5,000 eligible steps</dd>
+                    <dd class="font-semibold text-black tabular-nums">{{ dailyThreshold() | number }} eligible steps</dd>
                   </div>
                   <div>
                     <dt class="text-xs text-[#4A5568]">Activity Status</dt>
@@ -170,7 +174,7 @@ import {formatLongDate} from '../../../shared/utilities/date.utils';
 
         <app-weekly-activity-chart
           [days]="recentSevenDays()"
-          [goal]="5000"
+          [goal]="dailyThreshold()"
           (selectDate)="onOpenActivityDate($event)"
         />
       </section>
@@ -296,27 +300,42 @@ export class EmployeeDashboardPage {
     this.activityRepo.getEmployeeActivityByDate(this.employeeId(), this.store.simulatedDate()),
   );
 
-  readonly todayPercent = computed(() => {
-    const steps = this.todayActivity()?.eligibleCount ?? 0;
-    return (steps / 5000) * 100;
-  });
-
-  readonly todayGoalAchieved = computed(
-    () =>
-      this.todayActivity()?.validationStatus === 'validated' &&
-      (this.todayActivity()?.eligibleCount ?? 0) >= 5000,
-  );
-
-  readonly todayValidationLabel = computed(() => {
-    const rec = this.todayActivity();
-    if (!rec || rec.coverageStatus === 'missing') return 'Missing Data';
-    if (rec.validationStatus === 'pending_validation') return 'Pending Validation';
-    return 'Validated Eligible';
-  });
-
   readonly incentiveProgress = computed(() =>
     this.programRepo.getIncentiveProgress(this.employeeId(), 'ED-2027-STEP'),
   );
+
+  readonly dailyThreshold = computed(() => this.incentiveProgress().dailyThreshold);
+
+  readonly todayPercent = computed(() => {
+    const steps = this.todayActivity()?.eligibleCount ?? 0;
+    const threshold = Math.max(1, this.dailyThreshold());
+    return (steps / threshold) * 100;
+  });
+
+  readonly todayGoalAchieved = computed(() =>
+    satisfiesStepThreshold(this.todayActivity(), this.dailyThreshold(), this.store.simulatedDate()),
+  );
+
+  readonly todayValidationLabel = computed(() => {
+    const state = determineActivityCoverageState(
+      this.todayActivity(),
+      this.dailyThreshold(),
+      this.store.simulatedDate(),
+      this.store.simulatedDate(),
+    );
+    switch (state) {
+      case 'missing':
+        return 'Missing Data';
+      case 'pending_validation':
+        return 'Pending Validation';
+      case 'rejected':
+        return 'Validation Rejected';
+      case 'confirmed_zero':
+        return 'Confirmed Zero';
+      default:
+        return 'Validated Eligible';
+    }
+  });
 
   readonly incentiveStatusLabel = computed(() => {
     const p = this.incentiveProgress();

@@ -475,14 +475,24 @@ export function createSyntheticDataset(): SyntheticDatasetSnapshot {
       privacyNoticeVersion: 'PROTOTYPE-DRAFT-2027.1',
     };
 
-    onboardingByUser[userId] = {
-      userId,
-      flowVersion: '2027.1',
-      currentStep: 8,
-      completedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
-      completedAt: '2027-01-02T09:00:00-08:00',
-      selectedMobilePlatform: i % 2 === 0 ? 'ios' : 'android',
-    };
+    onboardingByUser[userId] =
+      userId === 'USR-004'
+        ? {
+            userId,
+            flowVersion: '2027.1',
+            currentStep: 1,
+            completedSteps: [],
+            completedAt: null,
+            selectedMobilePlatform: 'undecided',
+          }
+        : {
+            userId,
+            flowVersion: '2027.1',
+            currentStep: 8,
+            completedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
+            completedAt: '2027-01-02T09:00:00-08:00',
+            selectedMobilePlatform: i % 2 === 0 ? 'ios' : 'android',
+          };
 
     notificationPreferencesByUser[userId] = defaultNotifPrefs();
 
@@ -1095,6 +1105,11 @@ export function createSyntheticDataset(): SyntheticDatasetSnapshot {
     }
   }
 
+  const fourthEmp = employees[3];
+  const fourthAgency = agencies.find(
+    (a) => a.id === memberships.find((m) => m.employeeId === fourthEmp.id)?.organizationUnitId,
+  );
+
   const personas: DemoPersona[] = [
     {
       id: 'persona-employee',
@@ -1104,7 +1119,17 @@ export function createSyntheticDataset(): SyntheticDatasetSnapshot {
       userId: 'USR-001',
       roles: ['employee'],
       defaultPortal: 'employee',
-      description: 'Standard employee view with 6,420 steps today and 156/220 qualifying days. Administration Portal is restricted.',
+      description: 'Pre-onboarded employee view with 6,420 steps today and 156/220 qualifying days. Administration Portal is restricted.',
+    },
+    {
+      id: 'persona-new-employee',
+      label: 'First-Time County Employee (Onboarding)',
+      subtitle: `${fourthEmp.firstName} ${fourthEmp.lastName} · ${fourthAgency?.name ?? 'County Agency'}`,
+      employeeId: fourthEmp.id,
+      userId: 'USR-004',
+      roles: ['employee'],
+      defaultPortal: 'employee',
+      description: 'Simulates an authenticated employee who has not yet completed initial onboarding; demonstrates the resumable onboarding guard without blocking Help or Privacy.',
     },
     {
       id: 'persona-wellness-admin',

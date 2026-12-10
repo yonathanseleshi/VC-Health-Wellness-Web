@@ -8,7 +8,13 @@ import {WellnessDemoStore} from '../../../data-access/mocks/wellness-store';
 import {ActivityReviewCase} from '../../../domain/activity/activity.models';
 import {PageHeader} from '../../../design-system/components/page-header/page-header';
 import {StatusLabel} from '../../../design-system/components/status-label/status-label';
+import {FeedbackBanner} from '../../../design-system/components/feedback-banner/feedback-banner';
+import {PaginationBar} from '../../../design-system/components/pagination-bar/pagination-bar';
 import {formatLongDate} from '../../../shared/utilities/date.utils';
+import {
+  isDailyRecordEligibleForEvaluation,
+  satisfiesStepThreshold,
+} from '../../../domain/rules/activity-incentive.rules';
 
 interface AdminActivityRow {
   id: string;
@@ -28,7 +34,16 @@ interface AdminActivityRow {
 
 @Component({
   selector: 'app-admin-activity-records-page',
-  imports: [DecimalPipe, ReactiveFormsModule, RouterLink, MatIconModule, PageHeader, StatusLabel],
+  imports: [
+    DecimalPipe,
+    ReactiveFormsModule,
+    RouterLink,
+    MatIconModule,
+    PageHeader,
+    StatusLabel,
+    FeedbackBanner,
+    PaginationBar,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
@@ -39,11 +54,13 @@ interface AdminActivityRow {
       />
 
       <!-- Policy Banner -->
-      <div class="mb-5 p-3.5 bg-[#E6EBF6] border border-[#8099D0] text-sm text-black flex items-center gap-2.5" style="border-radius: 4px;">
-        <mat-icon class="icon-md text-[#0033A1] shrink-0" aria-hidden="true">verified_user</mat-icon>
-        <span>
-          <strong>No Arbitrary Step Editing:</strong> Administrators cannot directly edit employee step counts. Use <em>Open Discrepancy Review</em> to log an audited investigation without mutating source records.
-        </span>
+      <div class="mb-5">
+        <app-feedback-banner
+          tone="info"
+          icon="verified_user"
+          title="No Arbitrary Step Editing"
+          message="Administrators cannot directly edit employee step counts. Use Open Discrepancy Review to log an audited investigation without mutating source records."
+        />
       </div>
 
       <!-- Filters -->
@@ -102,8 +119,8 @@ interface AdminActivityRow {
               style="border-radius: 2px;"
             >
               <option value="all">All States</option>
-              <option value="qualified">Qualifying (5,000+)</option>
-              <option value="below">Below Threshold (&lt; 5,000)</option>
+              <option value="qualified">Qualifying ({{ activeThreshold() | number }}+)</option>
+              <option value="below">Below Threshold (&lt; {{ activeThreshold() | number }})</option>
               <option value="missing">Missing Data</option>
               <option value="pending">Pending Validation</option>
               <option value="manual_excluded">Manual Steps Excluded</option>
@@ -183,13 +200,13 @@ interface AdminActivityRow {
           </table>
         </div>
 
-        <div class="px-4 py-3 bg-[#F6F8FC] border-t border-[#CBD5E6] flex items-center justify-between text-xs">
-          <span>Page {{ page() }} of {{ totalPages() }}</span>
-          <div class="flex gap-2">
-            <button type="button" (click)="page.set(Math.max(1, page() - 1))" [disabled]="page() <= 1" class="px-3 py-1 bg-white border border-[#8099D0] text-[#0033A1] font-semibold disabled:opacity-40 cursor-pointer" style="border-radius: 2px;">Previous</button>
-            <button type="button" (click)="page.set(Math.min(totalPages(), page() + 1))" [disabled]="page() >= totalPages()" class="px-3 py-1 bg-white border border-[#8099D0] text-[#0033A1] font-semibold disabled:opacity-40 cursor-pointer" style="border-radius: 2px;">Next</button>
-          </div>
-        </div>
+        <app-pagination-bar
+          [currentPage]="page()"
+          [totalItems]="filteredRecords().length"
+          [pageSize]="pageSize"
+          itemLabel="records"
+          (pageChange)="page.set($event)"
+        />
       </section>
 
       <!-- Active Discrepancy Review Cases -->
@@ -265,6 +282,8 @@ export class AdminActivityRecordsPage {
   readonly page = signal(1);
   readonly pageSize = 20;
 
+  readonly activeThreshold = computed(() => this.store.activeProgramRule().dailyThreshold);
+
   readonly reviewTarget = signal<AdminActivityRow | null>(null);
   readonly reviewForm = new FormGroup({
     issueType: new FormControl<ActivityReviewCase['issueType']>('missing_sync_window', {
@@ -281,6 +300,8 @@ export class AdminActivityRecordsPage {
     const q = this.employeeSearch().trim().toLowerCase();
     const ag = this.agencyFilter();
     const st = this.statusFilter();
+    const threshold = this.activeThreshold();
+    const simDate = this.store.simulatedDate();
 
     const rows: AdminActivityRow[] = [];
     for (const emp of this.store.employees()) {
@@ -293,12 +314,16 @@ export class AdminActivityRecordsPage {
       const rec = this.store.getDailyActivityByDate(emp.id, date);
       if (!rec) continue;
 
-      if (st === 'qualified' && !(rec.validationStatus === 'validated' && (rec.eligibleCount ?? 0) >= 5000)) {
+      if (st === 'qualified' && !satisfiesStepThreshold(rec, threshold, simDate)) {
         continue;
       }
       if (
         st === 'below' &&
-        !(rec.validationStatus === 'validated' && rec.eligibleCount !== null && rec.eligibleCount < 5000)
+        !(
+          isDailyRecordEligibleForEvaluation(rec, simDate) &&
+          rec.eligibleCount !== null &&
+          rec.eligibleCount < threshold
+        )
       ) {
         continue;
       }
@@ -371,17 +396,19 @@ export class AdminActivityRecordsPage {
   }
 
   recordStatusLabel(row: AdminActivityRow): string {
+    const threshold = this.activeThreshold();
     if (row.coverageStatus === 'missing') return 'Missing Data';
     if (row.validationStatus === 'pending_validation') return 'Pending Validation';
+    if (row.validationStatus === 'rejected') return 'Validation Rejected';
     if (row.coverageStatus === 'confirmed_zero') return 'Confirmed Zero';
-    if ((row.eligibleCount ?? 0) >= 5000) return 'Qualifying (5,000+)';
+    if ((row.eligibleCount ?? 0) >= threshold) return `Qualifying (${threshold.toLocaleString()}+)`;
     return 'Below Threshold';
   }
 
   recordStatusTone(row: AdminActivityRow): 'forest' | 'ocean' | 'sun' | 'neutral' {
     if (row.coverageStatus === 'missing' || row.coverageStatus === 'confirmed_zero') return 'neutral';
-    if (row.validationStatus === 'pending_validation') return 'sun';
-    if ((row.eligibleCount ?? 0) >= 5000) return 'forest';
+    if (row.validationStatus === 'pending_validation' || row.validationStatus === 'rejected') return 'sun';
+    if ((row.eligibleCount ?? 0) >= this.activeThreshold()) return 'forest';
     return 'ocean';
   }
 

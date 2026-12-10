@@ -65,8 +65,20 @@ import {StatusLabel} from '../../../design-system/components/status-label/status
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-semibold text-base text-black">{{ persona.label }}</span>
                     <app-status-label
-                      [label]="persona.defaultPortal === 'admin' ? 'Admin + Employee' : 'Employee Only'"
-                      [tone]="persona.defaultPortal === 'admin' ? 'ocean' : 'forest'"
+                      [label]="
+                        persona.id === 'persona-new-employee'
+                          ? 'First-Time Onboarding'
+                          : persona.defaultPortal === 'admin'
+                            ? 'Admin + Employee'
+                            : 'Employee Only'
+                      "
+                      [tone]="
+                        persona.id === 'persona-new-employee'
+                          ? 'sun'
+                          : persona.defaultPortal === 'admin'
+                            ? 'ocean'
+                            : 'forest'
+                      "
                     />
                   </div>
                   <div class="text-sm font-medium text-[#0033A1] mt-0.5">{{ persona.subtitle }}</div>
@@ -165,7 +177,12 @@ export class LoginPage {
     }
 
     const persona = this.auth.currentPersona();
-    const target = persona?.defaultPortal === 'admin' ? '/admin/dashboard' : '/app/dashboard';
+    const target =
+      persona?.defaultPortal === 'admin'
+        ? '/admin/dashboard'
+        : this.auth.requiresOnboarding()
+          ? '/app/onboarding'
+          : '/app/dashboard';
     void this.router.navigate([target]);
   }
 }

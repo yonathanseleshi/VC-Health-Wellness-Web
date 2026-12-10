@@ -32,6 +32,27 @@ export const employeeGuard: CanActivateFn = () => {
   return true;
 };
 
+/**
+ * Demonstration onboarding gate for the Employee Wellness Portal.
+ * Redirects authenticated users with incomplete onboarding to /app/onboarding,
+ * while explicitly keeping /app/onboarding, /app/help, public legal pages, and sign-out accessible.
+ */
+export const onboardingGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(['/login'], {queryParams: {returnUrl: state.url}});
+  }
+  const url = state.url.split('?')[0];
+  if (url === '/app/onboarding' || url === '/app/help') {
+    return true;
+  }
+  if (auth.requiresOnboarding()) {
+    return router.createUrlTree(['/app/onboarding']);
+  }
+  return true;
+};
+
 export const adminGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);

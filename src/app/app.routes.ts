@@ -3,6 +3,7 @@ import {
   adminGuard,
   authGuard,
   employeeGuard,
+  onboardingGuard,
   permissionGuard,
 } from './core/guards/route.guards';
 import {PublicLayout} from './layouts/public-layout/public-layout';
@@ -70,6 +71,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Dashboard · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/dashboard/employee-dashboard').then(
             (m) => m.EmployeeDashboardPage,
@@ -78,6 +80,7 @@ export const routes: Routes = [
       {
         path: 'activity',
         title: 'Activity & History · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/activity/employee-activity').then(
             (m) => m.EmployeeActivityPage,
@@ -86,6 +89,7 @@ export const routes: Routes = [
       {
         path: 'activity/:date',
         title: 'Daily Activity Detail · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/activity/employee-activity').then(
             (m) => m.ActivityDetailPage,
@@ -94,6 +98,7 @@ export const routes: Routes = [
       {
         path: 'programs',
         title: 'Wellness Programs · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/programs/employee-programs').then(
             (m) => m.EmployeeProgramsPage,
@@ -102,6 +107,7 @@ export const routes: Routes = [
       {
         path: 'programs/:programId',
         title: 'Program Detail · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/programs/employee-programs').then(
             (m) => m.EmployeeProgramDetailPage,
@@ -110,6 +116,7 @@ export const routes: Routes = [
       {
         path: 'rewards',
         title: 'Rewards & Incentives · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/programs/employee-programs').then(
             (m) => m.EmployeeRewardsPage,
@@ -118,6 +125,7 @@ export const routes: Routes = [
       {
         path: 'rewards/:incentiveId',
         title: 'Incentive Detail · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/programs/employee-programs').then(
             (m) => m.EmployeeRewardDetailPage,
@@ -126,6 +134,7 @@ export const routes: Routes = [
       {
         path: 'health-connections',
         title: 'Health Connections · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/health-connections/employee-health-connections').then(
             (m) => m.EmployeeHealthConnectionsPage,
@@ -134,6 +143,7 @@ export const routes: Routes = [
       {
         path: 'notifications',
         title: 'Notifications · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/communications/employee-communications').then(
             (m) => m.EmployeeNotificationsPage,
@@ -142,6 +152,7 @@ export const routes: Routes = [
       {
         path: 'announcements',
         title: 'Announcements · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/communications/employee-communications').then(
             (m) => m.EmployeeAnnouncementsPage,
@@ -150,6 +161,7 @@ export const routes: Routes = [
       {
         path: 'announcements/:announcementId',
         title: 'Announcement Detail · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/communications/employee-communications').then(
             (m) => m.EmployeeAnnouncementDetailPage,
@@ -158,6 +170,7 @@ export const routes: Routes = [
       {
         path: 'resources',
         title: 'Wellness Resources · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/communications/employee-communications').then(
             (m) => m.EmployeeResourcesPage,
@@ -166,6 +179,7 @@ export const routes: Routes = [
       {
         path: 'profile',
         title: 'My Profile · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/account/employee-account').then(
             (m) => m.EmployeeProfilePage,
@@ -174,6 +188,7 @@ export const routes: Routes = [
       {
         path: 'settings',
         title: 'Settings · Employee Wellness Portal',
+        canActivate: [onboardingGuard],
         loadComponent: () =>
           import('./features/employee/account/employee-account').then(
             (m) => m.EmployeeSettingsPage,

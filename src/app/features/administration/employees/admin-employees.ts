@@ -6,6 +6,7 @@ import {WellnessDemoStore} from '../../../data-access/mocks/wellness-store';
 import {PageHeader} from '../../../design-system/components/page-header/page-header';
 import {StatusLabel} from '../../../design-system/components/status-label/status-label';
 import {MetricCard} from '../../../design-system/components/metric-card/metric-card';
+import {PaginationBar} from '../../../design-system/components/pagination-bar/pagination-bar';
 import {formatLongDate} from '../../../shared/utilities/date.utils';
 
 interface EmployeeRowView {
@@ -28,7 +29,7 @@ interface EmployeeRowView {
 
 @Component({
   selector: 'app-admin-employees-page',
-  imports: [DecimalPipe, RouterLink, MatIconModule, PageHeader, StatusLabel],
+  imports: [DecimalPipe, RouterLink, MatIconModule, PageHeader, StatusLabel, PaginationBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
@@ -49,7 +50,7 @@ interface EmployeeRowView {
 
       <!-- Filters Bar -->
       <section class="bg-white border border-[#CBD5E6] p-4 mb-5" style="border-radius: 4px;">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div class="lg:col-span-2">
             <label for="emp-search" class="block text-xs font-semibold text-[#2D3748] mb-1">
               Search EEID, Name, or Username
@@ -108,10 +109,27 @@ interface EmployeeRowView {
               class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
               style="border-radius: 2px;"
             >
-              <option value="all">All Employees</option>
+              <option value="all">All Participants</option>
               <option value="enrolled">Enrolled in 2027</option>
               <option value="not_enrolled">Not Enrolled</option>
               <option value="sync_attention">Sync Assistance Needed</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="emp-account-status" class="block text-xs font-semibold text-[#2D3748] mb-1">Account Status</label>
+            <select
+              id="emp-account-status"
+              [value]="employmentStatusFilter()"
+              (change)="onEmploymentStatusChange($event)"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              style="border-radius: 2px;"
+              data-testid="employees.status-filter"
+            >
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="separated">Separated</option>
             </select>
           </div>
         </div>
@@ -169,7 +187,7 @@ interface EmployeeRowView {
                   </td>
                   <td class="px-4 py-3 text-right tabular-nums font-semibold">
                     @if (row.todaySteps !== null) {
-                      <span [class.text-[#007934]]="row.todaySteps >= 5000">
+                      <span [class.text-[#007934]]="row.todaySteps >= activeRule().dailyThreshold">
                         {{ row.todaySteps | number }}
                       </span>
                     } @else {
@@ -177,7 +195,7 @@ interface EmployeeRowView {
                     }
                   </td>
                   <td class="px-4 py-3 text-right tabular-nums font-semibold text-[#0033A1]">
-                    {{ row.qualifyingDays2027 }} / 220
+                    {{ row.qualifyingDays2027 }} / {{ activeRule().requiredQualifyingDays }}
                   </td>
                   <td class="px-4 py-3">
                     <app-status-label
@@ -206,43 +224,26 @@ interface EmployeeRowView {
           </table>
         </div>
 
-        <!-- Pagination -->
-        <div class="px-4 py-3 bg-[#F6F8FC] border-t border-[#CBD5E6] flex items-center justify-between text-xs">
-          <span class="text-[#2D3748]">
-            Page <strong>{{ currentPage() }}</strong> of <strong>{{ totalPages() }}</strong>
-          </span>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="prevPage()"
-              [disabled]="currentPage() <= 1"
-              class="px-3 py-1.5 bg-white border border-[#8099D0] text-[#0033A1] font-semibold cursor-pointer disabled:opacity-40"
-              style="border-radius: 2px;"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              (click)="nextPage()"
-              [disabled]="currentPage() >= totalPages()"
-              class="px-3 py-1.5 bg-white border border-[#8099D0] text-[#0033A1] font-semibold cursor-pointer disabled:opacity-40"
-              style="border-radius: 2px;"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <app-pagination-bar
+          [currentPage]="currentPage()"
+          [totalItems]="filteredRows().length"
+          [pageSize]="pageSize"
+          itemLabel="employees"
+          (pageChange)="currentPage.set($event)"
+        />
       </section>
     </div>
   `,
 })
 export class AdminEmployeesPage {
   readonly store = inject(WellnessDemoStore);
+  readonly activeRule = this.store.activeProgramRule;
 
   readonly searchQuery = signal('');
   readonly selectedAgency = signal('all');
   readonly selectedDepartment = signal('all');
   readonly participationFilter = signal('all');
+  readonly employmentStatusFilter = signal<'all' | 'active' | 'inactive' | 'separated'>('all');
   readonly sortBy = signal<'eeid' | 'name' | 'qualifying_desc' | 'today_desc'>('eeid');
   readonly currentPage = signal(1);
   readonly pageSize = 20;
@@ -299,11 +300,13 @@ export class AdminEmployeesPage {
     const ag = this.selectedAgency();
     const dept = this.selectedDepartment();
     const part = this.participationFilter();
+    const empStatus = this.employmentStatusFilter();
     const sort = this.sortBy();
 
     const filtered = this.allRows().filter((r) => {
       if (ag !== 'all' && r.agencyId !== ag) return false;
       if (dept !== 'all' && r.departmentId !== dept) return false;
+      if (empStatus !== 'all' && r.employmentStatus !== empStatus) return false;
       if (part === 'enrolled' && !r.enrolled2027) return false;
       if (part === 'not_enrolled' && r.enrolled2027) return false;
       if (
@@ -356,18 +359,17 @@ export class AdminEmployeesPage {
     this.currentPage.set(1);
   }
 
+  onEmploymentStatusChange(event: Event): void {
+    this.employmentStatusFilter.set(
+      (event.target as HTMLSelectElement).value as 'all' | 'active' | 'inactive' | 'separated',
+    );
+    this.currentPage.set(1);
+  }
+
   onSortChange(event: Event): void {
     this.sortBy.set(
       (event.target as HTMLSelectElement).value as 'eeid' | 'name' | 'qualifying_desc' | 'today_desc',
     );
-  }
-
-  prevPage(): void {
-    this.currentPage.update((p) => Math.max(1, p - 1));
-  }
-
-  nextPage(): void {
-    this.currentPage.update((p) => Math.min(this.totalPages(), p + 1));
   }
 
   formatSyncLabel(status: string): string {
@@ -421,7 +423,7 @@ export class AdminEmployeesPage {
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <app-metric-card
             label="2027 Qualifying Days"
-            [value]="progress2027().qualifyingDays + ' / 220'"
+            [value]="progress2027().qualifyingDays + ' / ' + progress2027().requiredDays"
             [subtext]="progress2027().progressPercent + '% of annual target'"
             icon="emoji_events"
             tone="forest"
@@ -492,7 +494,7 @@ export class AdminEmployeesPage {
                       <app-status-label [label]="q.status" [tone]="q.status === 'final_approved' || q.status === 'verified_qualification' ? 'forest' : 'sun'" />
                     </div>
                     <p class="text-xs text-[#2D3748] mt-1">
-                      {{ q.qualifyingDaysSnapshot }} / 220 qualifying days · Rule v{{ q.ruleVersionNumber }}
+                      {{ q.qualifyingDaysSnapshot }} / {{ requiredDaysForEdition(q.editionId) }} qualifying days · Rule v{{ q.ruleVersionNumber }}
                     </p>
                     <p class="text-xs text-[#4A5568] mt-0.5">{{ q.notes }}</p>
                   </div>
@@ -613,6 +615,13 @@ export class AdminEmployeeDetailPage {
     return 'Not Connected';
   });
 
+  requiredDaysForEdition(editionId: string): number {
+    return (
+      this.store.incentives().find((i) => i.editionId === editionId)?.ruleVersion
+        .requiredQualifyingDays ?? this.store.activeProgramRule().requiredQualifyingDays
+    );
+  }
+
   formatDate(iso: string): string {
     return formatLongDate(iso);
   }
@@ -620,7 +629,7 @@ export class AdminEmployeeDetailPage {
 
 @Component({
   selector: 'app-admin-agencies-page',
-  imports: [RouterLink, MatIconModule, PageHeader, StatusLabel],
+  imports: [DecimalPipe, RouterLink, MatIconModule, PageHeader, StatusLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
@@ -652,7 +661,7 @@ export class AdminEmployeeDetailPage {
                 </div>
                 <div>
                   <div class="cov-heading text-2xl font-bold text-[#007934] tabular-nums">{{ ag.achievedTodayCount }}</div>
-                  <div class="text-xs text-[#4A5568]">5,000+ Today</div>
+                  <div class="text-xs text-[#4A5568]">{{ activeRule().dailyThreshold | number }}+ Today</div>
                 </div>
                 <div>
                   <div class="cov-heading text-2xl font-bold text-black tabular-nums">{{ ag.averageQualifyingDays }}</div>
@@ -687,6 +696,7 @@ export class AdminEmployeeDetailPage {
 })
 export class AdminAgenciesPage {
   readonly store = inject(WellnessDemoStore);
+  readonly activeRule = this.store.activeProgramRule;
 
   readonly agencyCards = computed(() => {
     const depts = this.store.departments();

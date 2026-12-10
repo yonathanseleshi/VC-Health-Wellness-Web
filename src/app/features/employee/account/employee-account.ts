@@ -249,7 +249,7 @@ export class EmployeeProfilePage {
           </div>
         </section>
 
-        <!-- Application Info -->
+        <!-- Application Info & Demo Onboarding Reset -->
         <section class="bg-white border border-[#CBD5E6] p-6 text-sm" style="border-radius: 4px;">
           <h2 class="cov-heading uppercase text-xl font-bold text-[#0033A1]">Application Information</h2>
           <dl class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -266,6 +266,27 @@ export class EmployeeProfilePage {
               <dd class="cov-mono font-semibold">{{ timezone }}</dd>
             </div>
           </dl>
+
+          <div class="mt-5 pt-4 border-t border-[#E6EBF6] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wide text-[#0033A1]">
+                Development-Only Onboarding Verification Control
+              </div>
+              <p class="text-xs text-[#2D3748] mt-0.5">
+                Reset onboarding completion for the active demo user to verify the first-time onboarding guard flow.
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="onResetOnboardingDemo()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#E6EBF6] border border-[#8099D0] text-[#0033A1] text-xs font-semibold hover:bg-[#BFCCE8] cursor-pointer whitespace-nowrap"
+              style="border-radius: 2px;"
+              data-testid="settings.reset-onboarding-demo"
+            >
+              <mat-icon class="icon-sm" aria-hidden="true">restart_alt</mat-icon>
+              <span>Simulate First-Time Onboarding</span>
+            </button>
+          </div>
         </section>
       </div>
     </div>
@@ -274,6 +295,7 @@ export class EmployeeProfilePage {
 export class EmployeeSettingsPage {
   private readonly auth = inject(AuthService);
   private readonly store = inject(WellnessDemoStore);
+  private readonly router = inject(Router);
 
   readonly appVersion = environment.appVersion;
   readonly envName = environment.environmentName;
@@ -288,6 +310,11 @@ export class EmployeeSettingsPage {
     value: boolean,
   ): void {
     this.store.updateNotificationPreference(this.userId(), category, {[field]: value});
+  }
+
+  onResetOnboardingDemo(): void {
+    this.store.resetOnboardingForUser(this.userId());
+    void this.router.navigate(['/app/onboarding']);
   }
 }
 
@@ -410,7 +437,7 @@ export class EmployeeHelpPage {
 
 @Component({
   selector: 'app-employee-onboarding-page',
-  imports: [MatIconModule, PageHeader],
+  imports: [RouterLink, MatIconModule, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
@@ -418,7 +445,16 @@ export class EmployeeHelpPage {
         kicker="Employee Setup · Resumable Guide"
         title="Employee Onboarding"
         description="Complete your initial setup and learn how to link your native iOS or Android mobile app for automatic step synchronization."
-      />
+      >
+        <a
+          routerLink="/app/help"
+          class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-[#CBD5E6] text-[#0033A1] text-sm font-semibold hover:bg-[#E6EBF6] whitespace-nowrap"
+          style="border-radius: 2px;"
+        >
+          <mat-icon class="icon-sm" aria-hidden="true">help_outline</mat-icon>
+          <span>Help &amp; FAQs</span>
+        </a>
+      </app-page-header>
 
       <div class="bg-white border border-[#CBD5E6] p-6 max-w-4xl" style="border-radius: 4px;">
         <!-- Step Indicator -->
@@ -536,43 +572,53 @@ export class EmployeeOnboardingPage {
   private readonly store = inject(WellnessDemoStore);
   private readonly router = inject(Router);
 
-  readonly currentStep = signal(1);
-  readonly selectedPlatform = signal<'ios' | 'android'>('ios');
+  private readonly initialState = this.auth.onboardingProgress();
+  readonly currentStep = signal(
+    this.initialState && !this.initialState.completedAt
+      ? Math.min(8, Math.max(1, this.initialState.currentStep))
+      : 1,
+  );
+  readonly selectedPlatform = signal<'ios' | 'android'>(
+    this.initialState?.selectedMobilePlatform === 'android' ? 'android' : 'ios',
+  );
 
-  readonly steps = [
-    {
-      title: 'Welcome to Ventura County Health & Wellness',
-      body: 'Welcome to the County-owned employee wellness platform. This short setup confirms your profile, introduces the 2027 Wellness Incentive, and explains how to connect your mobile health platform.',
-    },
-    {
-      title: 'Confirm Your County Employee Identity',
-      body: 'Review your verified County employee details below. Your Employee ID ensures your activity history and incentive progress stay linked even if you replace your mobile device.',
-    },
-    {
-      title: 'Profile Initialization',
-      body: 'Your display name is initialized from your County profile and can be customized anytime under My Profile without altering your official County identity record.',
-    },
-    {
-      title: 'Privacy & Activity Data Explanation',
-      body: 'Only validated step activity summaries needed for County wellness programs are collected. Your personal step records are never shared with supervisors or coworkers by default, and the platform contains zero commercial advertising.',
-    },
-    {
-      title: '2027 Wellness Incentive Introduction',
-      body: 'Complete at least 220 qualifying days of 5,000+ eligible steps between January 1, 2027 and September 30, 2027 (273 inclusive days). Identifiable manually entered steps are automatically excluded.',
-    },
-    {
-      title: 'Mobile Application Setup Guidance',
-      body: 'Use the native iOS or Android County Wellness application to retrieve steps from Apple HealthKit or Android Health Connect. You can review synchronized progress anytime here on the Web Portal.',
-    },
-    {
-      title: 'Health Platform & 365-Day Sync Guidance',
-      body: 'Connect your wearable companion app (Apple Watch, Fitbit, Garmin, Samsung, or phone motion sensor) to Apple Health or Health Connect. The native mobile apps support up to 365 days of historical recovery where authorized.',
-    },
-    {
-      title: 'Onboarding Complete',
-      body: 'You are all set! Head to your Employee Dashboard to view today’s step progress, explore your activity calendar, and monitor your 2027 Wellness Incentive.',
-    },
-  ];
+  readonly steps = (() => {
+    const rule = this.store.activeProgramRule();
+    return [
+      {
+        title: 'Welcome to Ventura County Health & Wellness',
+        body: 'Welcome to the County-owned employee wellness platform. This short setup confirms your profile, introduces the 2027 Wellness Incentive, and explains how to connect your mobile health platform.',
+      },
+      {
+        title: 'Confirm Your County Employee Identity',
+        body: 'Review your verified County employee details below. Your Employee ID ensures your activity history and incentive progress stay linked even if you replace your mobile device.',
+      },
+      {
+        title: 'Profile Initialization',
+        body: 'Your display name is initialized from your County profile and can be customized anytime under My Profile without altering your official County identity record.',
+      },
+      {
+        title: 'Privacy & Activity Data Explanation',
+        body: 'Only validated step activity summaries needed for County wellness programs are collected. Your personal step records are never shared with supervisors or coworkers by default, and the platform contains zero commercial advertising.',
+      },
+      {
+        title: '2027 Wellness Incentive Introduction',
+        body: `Complete at least ${rule.requiredQualifyingDays} qualifying days of ${rule.dailyThreshold.toLocaleString()}+ eligible steps between January 1, 2027 and September 30, 2027 (273 inclusive days). Identifiable manually entered steps are automatically excluded.`,
+      },
+      {
+        title: 'Mobile Application Setup Guidance',
+        body: 'Use the native iOS or Android County Wellness application to retrieve steps from Apple HealthKit or Android Health Connect. You can review synchronized progress anytime here on the Web Portal.',
+      },
+      {
+        title: 'Health Platform & 365-Day Sync Guidance',
+        body: 'Connect your wearable companion app (Apple Watch, Fitbit, Garmin, Samsung, or phone motion sensor) to Apple Health or Health Connect. The native mobile apps support up to 365 days of historical recovery where authorized.',
+      },
+      {
+        title: 'Onboarding Complete',
+        body: 'You are all set! Head to your Employee Dashboard to view today’s step progress, explore your activity calendar, and monitor your 2027 Wellness Incentive.',
+      },
+    ];
+  })();
 
   nextStep(): void {
     if (this.currentStep() < 8) {

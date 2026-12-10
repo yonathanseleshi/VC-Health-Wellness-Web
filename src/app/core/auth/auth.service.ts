@@ -90,6 +90,23 @@ export class AuthService implements AuthSessionAdapter {
     return this.store.notifications().filter((n) => n.userId === uid && !n.readAt).length;
   });
 
+  readonly onboardingProgress = computed(() => {
+    const uid = this.currentUserAccount()?.id;
+    if (!uid) return null;
+    return this.store.getOnboardingProgress(uid);
+  });
+
+  readonly onboardingState = computed(() => {
+    const uid = this.currentUserAccount()?.id;
+    if (!uid) return null;
+    return this.store.getOnboardingState(uid);
+  });
+
+  readonly requiresOnboarding = computed(() => {
+    const state = this.onboardingState();
+    return Boolean(this.isAuthenticated() && state !== null && state !== 'completed');
+  });
+
   constructor() {
     this.restoreDemoSessionIfPresent();
   }
@@ -161,7 +178,13 @@ export class AuthService implements AuthSessionAdapter {
         // Ignore storage errors
       }
     }
-    void this.router.navigate([portal === 'admin' ? '/admin/dashboard' : '/app/dashboard']);
+    const target =
+      portal === 'admin'
+        ? '/admin/dashboard'
+        : this.requiresOnboarding()
+          ? '/app/onboarding'
+          : '/app/dashboard';
+    void this.router.navigate([target]);
     return true;
   }
 

@@ -10,9 +10,11 @@ import {
   ProgramLifecycleStatus,
   WellnessProgram,
 } from '../../../domain/programs/programs.models';
+import {validateProgramConfiguration} from '../../../domain/rules/activity-incentive.rules';
 import {PageHeader} from '../../../design-system/components/page-header/page-header';
 import {StatusLabel} from '../../../design-system/components/status-label/status-label';
-import {daysBetweenInclusive, formatLongDate} from '../../../shared/utilities/date.utils';
+import {FeedbackBanner} from '../../../design-system/components/feedback-banner/feedback-banner';
+import {formatLongDate} from '../../../shared/utilities/date.utils';
 
 @Component({
   selector: 'app-admin-programs-page',
@@ -23,15 +25,16 @@ import {daysBetweenInclusive, formatLongDate} from '../../../shared/utilities/da
       <app-page-header
         kicker="Program Lifecycle & Rules"
         title="Wellness Programs"
-        description="Configure multi-edition wellness programs, eligibility windows, daily step thresholds, and required qualifying-day targets."
+        description="Configure multi-edition wellness programs, eligibility windows, daily step thresholds, and required qualifying-day targets. Published and historical program rules are protected from in-place modification."
       >
         <a
           routerLink="/admin/programs/create"
           class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0033A1] text-white text-sm font-semibold hover:opacity-95"
           style="border-radius: 2px;"
+          data-testid="programs.create"
         >
           <mat-icon class="icon-sm" aria-hidden="true">add</mat-icon>
-          <span>Create Program</span>
+          <span>Create Draft Program</span>
         </a>
       </app-page-header>
 
@@ -41,7 +44,7 @@ import {daysBetweenInclusive, formatLongDate} from '../../../shared/utilities/da
           <button
             type="button"
             (click)="selectedStatus.set(st.value)"
-            class="px-3.5 py-1.5 text-xs font-semibold border cursor-pointer"
+            class="px-3.5 py-1.5 text-sm font-semibold border cursor-pointer"
             style="border-radius: 2px;"
             [class.bg-[#0033A1]]="selectedStatus() === st.value"
             [class.text-white]="selectedStatus() === st.value"
@@ -65,10 +68,13 @@ import {daysBetweenInclusive, formatLongDate} from '../../../shared/utilities/da
                     [label]="item.program.status"
                     [tone]="item.program.status === 'active' ? 'forest' : item.program.status === 'draft' ? 'sun' : 'neutral'"
                   />
-                  <span class="text-xs font-mono text-[#4A5568]">{{ item.program.id }} · Rule v{{ item.incentive?.ruleVersion?.version ?? 1 }}</span>
+                  @if (store.isProgramRuleLocked(item.program.status)) {
+                    <app-status-label label="Rules Protected" icon="lock" tone="ocean" />
+                  }
+                  <span class="text-xs cov-mono text-black">{{ item.program.id }} · Rule v{{ item.incentive?.ruleVersion?.version ?? 1 }}</span>
                 </div>
                 <h2 class="cov-heading uppercase text-2xl font-bold text-[#0033A1]">{{ item.program.name }}</h2>
-                <p class="text-sm text-[#2D3748] max-w-3xl">{{ item.program.description }}</p>
+                <p class="text-sm text-black max-w-3xl">{{ item.program.description }}</p>
               </div>
 
               <div class="flex items-center gap-2 shrink-0">
@@ -77,16 +83,18 @@ import {daysBetweenInclusive, formatLongDate} from '../../../shared/utilities/da
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#8099D0] text-[#0033A1] text-sm font-semibold hover:bg-[#E6EBF6]"
                   style="border-radius: 2px;"
                 >
-                  <mat-icon class="icon-sm" aria-hidden="true">edit</mat-icon>
-                  <span>Configure</span>
+                  <mat-icon class="icon-sm" aria-hidden="true">
+                    {{ store.isProgramRuleLocked(item.program.status) ? 'visibility' : 'edit' }}
+                  </mat-icon>
+                  <span>{{ store.isProgramRuleLocked(item.program.status) ? 'Inspect Rules' : 'Edit Draft' }}</span>
                 </a>
               </div>
             </div>
 
             <div class="mt-4 pt-4 border-t border-[#E6EBF6] grid grid-cols-1 sm:grid-cols-4 gap-4 text-sm">
               <div>
-                <div class="text-xs text-[#4A5568]">Program Period</div>
-                <div class="font-semibold text-black">
+                <div class="text-xs font-semibold text-black">Program Period</div>
+                <div class="font-medium text-black">
                   @if (item.edition) {
                     {{ formatDate(item.edition.startDate) }} – {{ formatDate(item.edition.endDate) }}
                   } @else {
@@ -95,19 +103,19 @@ import {daysBetweenInclusive, formatLongDate} from '../../../shared/utilities/da
                 </div>
               </div>
               <div>
-                <div class="text-xs text-[#4A5568]">Daily Step Threshold</div>
+                <div class="text-xs font-semibold text-black">Daily Step Threshold</div>
                 <div class="font-semibold text-[#0033A1] tabular-nums">
-                  {{ (item.incentive?.ruleVersion?.dailyThreshold ?? 5000) | number }} steps/day
+                  {{ (item.incentive?.ruleVersion?.dailyThreshold ?? 0) | number }} steps/day
                 </div>
               </div>
               <div>
-                <div class="text-xs text-[#4A5568]">Required Qualifying Days</div>
+                <div class="text-xs font-semibold text-black">Required Qualifying Days</div>
                 <div class="font-semibold text-[#007934] tabular-nums">
-                  {{ item.incentive?.ruleVersion?.requiredQualifyingDays ?? 220 }} of {{ item.edition?.totalProgramDays ?? 273 }} days
+                  {{ item.incentive?.ruleVersion?.requiredQualifyingDays ?? 0 }} of {{ item.edition?.totalProgramDays ?? 0 }} days
                 </div>
               </div>
               <div>
-                <div class="text-xs text-[#4A5568]">Eligibility</div>
+                <div class="text-xs font-semibold text-black">Eligibility</div>
                 <div class="font-medium text-black">{{ item.edition?.eligibilitySummary ?? 'All active employees' }}</div>
               </div>
             </div>
@@ -149,30 +157,58 @@ export class AdminProgramsPage {
 
 @Component({
   selector: 'app-admin-program-editor-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, PageHeader],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule, PageHeader, FeedbackBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
       <app-page-header
         kicker="Program Configuration"
-        [title]="isEditMode() ? 'Configure Wellness Program' : 'Create Wellness Program'"
-        description="Define program dates, eligibility, daily step threshold, and qualifying-day target. Modifying a published program creates an audited new rule version."
+        [title]="pageTitle()"
+        [description]="pageDescription()"
         [breadcrumbs]="[
           {label: 'Programs', route: '/admin/programs'},
-          {label: isEditMode() ? 'Configure' : 'Create'}
+          {label: isLockedProgram() ? 'Protected Rules' : isEditMode() ? 'Edit Draft' : 'Create Draft'}
         ]"
       />
 
-      @if (isEditMode()) {
-        <div class="mb-5 p-4 bg-[#FEF8E6] border border-[#FBDE80] text-sm text-black flex items-start gap-2.5" style="border-radius: 4px;">
-          <mat-icon class="icon-md text-[#0033A1] shrink-0" aria-hidden="true">info</mat-icon>
-          <div>
-            <strong>Rule Versioning Governance:</strong> Historical qualification calculations remain tied to their effective rule version. Saving changes increments the program rule version in the audit trail.
-          </div>
+      @if (isLockedProgram()) {
+        <div class="mb-5">
+          <app-feedback-banner
+            tone="warning"
+            icon="lock"
+            title="Published Program Rules Are Protected"
+            data-testid="programs.rule-lock-banner"
+          >
+            <p class="mt-0.5">
+              This program is <strong>{{ existingProgram()?.status }}</strong>. Dates, daily step thresholds, and required qualifying days cannot be overwritten in place so active employee calculations and historical audits remain accurate.
+            </p>
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              @if (existingProgram()?.status === 'active') {
+                <button
+                  type="button"
+                  (click)="onCreateDraftRevision()"
+                  data-testid="programs.create-draft-revision"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0033A1] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
+                  style="border-radius: 2px;"
+                >
+                  <mat-icon class="icon-sm" aria-hidden="true">content_copy</mat-icon>
+                  <span>Create Draft Revision for Next Edition</span>
+                </button>
+              }
+              <a routerLink="/admin/programs" class="text-sm font-semibold text-[#0033A1] hover:underline">
+                Return to Wellness Programs
+              </a>
+            </div>
+          </app-feedback-banner>
         </div>
       }
 
-      <form [formGroup]="form" (ngSubmit)="onSave('active')" class="bg-white border border-[#CBD5E6] p-6 space-y-6 max-w-4xl" style="border-radius: 4px;">
+      <form
+        [formGroup]="form"
+        (ngSubmit)="onSave('active')"
+        class="bg-white border border-[#CBD5E6] p-6 space-y-6 max-w-4xl"
+        style="border-radius: 4px;"
+      >
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="md:col-span-2">
             <label for="prog-name" class="block text-sm font-semibold text-black mb-1">Program Name</label>
@@ -180,7 +216,7 @@ export class AdminProgramsPage {
               id="prog-name"
               type="text"
               formControlName="name"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             />
           </div>
@@ -191,7 +227,7 @@ export class AdminProgramsPage {
               id="prog-desc"
               rows="3"
               formControlName="description"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             ></textarea>
           </div>
@@ -201,7 +237,7 @@ export class AdminProgramsPage {
             <select
               id="prog-type"
               formControlName="programType"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             >
               <option value="step_incentive">Annual Step Incentive</option>
@@ -215,7 +251,7 @@ export class AdminProgramsPage {
             <select
               id="prog-enroll"
               formControlName="enrollmentMode"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             >
               <option value="automatic_all_eligible">Automatic (All Eligible Employees)</option>
@@ -229,7 +265,7 @@ export class AdminProgramsPage {
               id="prog-start"
               type="date"
               formControlName="startDate"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             />
           </div>
@@ -240,7 +276,7 @@ export class AdminProgramsPage {
               id="prog-end"
               type="date"
               formControlName="endDate"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             />
           </div>
@@ -251,9 +287,10 @@ export class AdminProgramsPage {
               id="prog-threshold"
               type="number"
               formControlName="dailyThreshold"
-              min="500"
+              min="1"
               max="50000"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black tabular-nums"
+              step="1"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black tabular-nums disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             />
           </div>
@@ -266,7 +303,8 @@ export class AdminProgramsPage {
               formControlName="requiredQualifyingDays"
               min="1"
               max="366"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black tabular-nums"
+              step="1"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black tabular-nums disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             />
           </div>
@@ -277,7 +315,7 @@ export class AdminProgramsPage {
               id="prog-elig"
               type="text"
               formControlName="eligibilitySummary"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             />
           </div>
@@ -288,41 +326,49 @@ export class AdminProgramsPage {
               id="prog-reward"
               type="text"
               formControlName="rewardSummary"
-              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black"
+              class="w-full px-3 py-2 text-sm border border-[#8099D0] bg-white text-black disabled:bg-[#F6F8FC]"
               style="border-radius: 2px;"
             />
           </div>
         </div>
 
-        @if (validationError()) {
-          <div class="p-3 bg-[#FEF8E6] border border-[#FBDE80] text-sm font-medium text-black" role="alert">
-            {{ validationError() }}
-          </div>
+        @if (validationErrors().length > 0) {
+          <app-feedback-banner tone="error" title="Program Configuration Validation Issues">
+            <ul class="list-disc pl-5 mt-1 space-y-0.5">
+              @for (err of validationErrors(); track err) {
+                <li>{{ err }}</li>
+              }
+            </ul>
+          </app-feedback-banner>
         }
 
         <div class="pt-4 border-t border-[#E6EBF6] flex flex-wrap items-center justify-between gap-3">
           <a routerLink="/admin/programs" class="text-sm font-semibold text-[#0033A1] hover:underline">
-            Cancel
+            Back to Programs
           </a>
-          <div class="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              (click)="onSave('draft')"
-              class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-[#8099D0] text-[#0033A1] text-sm font-semibold hover:bg-[#E6EBF6] cursor-pointer"
-              style="border-radius: 2px;"
-            >
-              <mat-icon class="icon-sm" aria-hidden="true">save</mat-icon>
-              <span>Save as Draft</span>
-            </button>
-            <button
-              type="submit"
-              class="inline-flex items-center gap-1.5 px-5 py-2 bg-[#0033A1] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
-              style="border-radius: 2px;"
-            >
-              <mat-icon class="icon-sm" aria-hidden="true">publish</mat-icon>
-              <span>Save &amp; Publish</span>
-            </button>
-          </div>
+          @if (!isLockedProgram()) {
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                (click)="onSave('draft')"
+                data-testid="programs.save-draft"
+                class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-[#8099D0] text-[#0033A1] text-sm font-semibold hover:bg-[#E6EBF6] cursor-pointer"
+                style="border-radius: 2px;"
+              >
+                <mat-icon class="icon-sm" aria-hidden="true">save</mat-icon>
+                <span>Save Draft</span>
+              </button>
+              <button
+                type="submit"
+                data-testid="programs.publish"
+                class="inline-flex items-center gap-1.5 px-5 py-2 bg-[#0033A1] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
+                style="border-radius: 2px;"
+              >
+                <mat-icon class="icon-sm" aria-hidden="true">publish</mat-icon>
+                <span>Validate &amp; Publish</span>
+              </button>
+            </div>
+          }
         </div>
       </form>
     </div>
@@ -335,12 +381,34 @@ export class AdminProgramEditorPage {
 
   readonly programId = input<string | undefined>(undefined);
   readonly isEditMode = computed(() => Boolean(this.programId()));
-  readonly validationError = signal<string | null>(null);
+  readonly existingProgram = computed(() => {
+    const id = this.programId();
+    if (!id) return null;
+    return this.store.programs().find((p) => p.id === id) ?? null;
+  });
+  readonly isLockedProgram = computed(() => {
+    const prog = this.existingProgram();
+    return prog ? this.store.isProgramRuleLocked(prog.status) : false;
+  });
+
+  readonly pageTitle = computed(() => {
+    if (this.isLockedProgram()) return 'Inspect Protected Program Rules';
+    return this.isEditMode() ? 'Edit Draft Wellness Program' : 'Create Draft Wellness Program';
+  });
+
+  readonly pageDescription = computed(() => {
+    if (this.isLockedProgram()) {
+      return 'Read-only view of published or historical program rules. Full rule versioning is deferred to production GRD waves; create a draft edition to prepare future changes.';
+    }
+    return 'Define program dates, eligibility, positive integer daily step threshold, and required qualifying days. All rules are validated prior to saving or publishing.';
+  });
+
+  readonly validationErrors = signal<string[]>([]);
 
   readonly form = new FormGroup({
     name: new FormControl('2028 Ventura County Wellness Incentive', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(4)],
+      validators: [Validators.required, Validators.minLength(3)],
     }),
     description: new FormControl(
       'Annual County employee step wellness program promoting consistent daily movement.',
@@ -357,7 +425,7 @@ export class AdminProgramEditorPage {
     endDate: new FormControl('2028-09-30', {nonNullable: true, validators: [Validators.required]}),
     dailyThreshold: new FormControl(5000, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(500)],
+      validators: [Validators.required, Validators.min(1)],
     }),
     requiredQualifyingDays: new FormControl(220, {
       nonNullable: true,
@@ -367,16 +435,19 @@ export class AdminProgramEditorPage {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    rewardSummary: new FormControl('Annual County Wellness Incentive Qualification (administered via HR/Payroll)', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    rewardSummary: new FormControl(
+      'Annual County Wellness Incentive Qualification (administered via HR/Payroll)',
+      {nonNullable: true, validators: [Validators.required]},
+    ),
   });
 
   constructor() {
     effect(() => {
       const id = this.programId();
-      if (!id) return;
+      if (!id) {
+        this.form.enable({emitEvent: false});
+        return;
+      }
       const prog = this.store.programs().find((p) => p.id === id);
       const ed = this.store.editions().find((e) => e.programId === id);
       const inc = this.store.incentives().find((i) => i.programId === id);
@@ -393,41 +464,73 @@ export class AdminProgramEditorPage {
           eligibilitySummary: ed?.eligibilitySummary ?? 'All active Ventura County employees',
           rewardSummary: inc?.rewardSummary ?? 'Annual County Wellness Incentive',
         });
+
+        if (this.store.isProgramRuleLocked(prog.status)) {
+          this.form.disable({emitEvent: false});
+        } else {
+          this.form.enable({emitEvent: false});
+        }
       }
     });
   }
 
+  onCreateDraftRevision(): void {
+    const id = this.programId();
+    if (!id) return;
+    const actor = this.auth.currentEmployee();
+    const res = this.store.createDraftRevisionFromProgram(
+      id,
+      actor ? `${actor.firstName} ${actor.lastName}` : 'Wellness Administrator',
+      this.auth.currentRoleDisplay(),
+    );
+    if (res.ok && res.program) {
+      void this.router.navigate(['/admin/programs', res.program.id, 'edit']);
+    } else {
+      this.validationErrors.set(res.errors);
+    }
+  }
+
   onSave(targetStatus: ProgramLifecycleStatus): void {
-    this.validationError.set(null);
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.validationError.set('Please complete all required program configuration fields.');
+    this.validationErrors.set([]);
+    if (this.isLockedProgram()) {
+      this.validationErrors.set([
+        'Published, active, closed, and archived program rules cannot be modified in place.',
+      ]);
       return;
     }
 
     const v = this.form.getRawValue();
-    if (v.endDate < v.startDate) {
-      this.validationError.set('End Date must be on or after Start Date.');
-      return;
-    }
-    const totalDays = daysBetweenInclusive(v.startDate, v.endDate);
-    if (v.requiredQualifyingDays > totalDays) {
-      this.validationError.set(
-        `Required qualifying days (${v.requiredQualifyingDays}) cannot exceed total program days (${totalDays}).`,
-      );
+    const check = validateProgramConfiguration({
+      name: v.name,
+      startDate: v.startDate,
+      endDate: v.endDate,
+      dailyThreshold: Number(v.dailyThreshold),
+      requiredQualifyingDays: Number(v.requiredQualifyingDays),
+    });
+
+    if (!check.valid) {
+      this.form.markAllAsTouched();
+      this.validationErrors.set(check.errors);
       return;
     }
 
     const actor = this.auth.currentEmployee();
-    this.store.saveProgramConfiguration(
+    const result = this.store.saveProgramConfiguration(
       {
         id: this.programId(),
         ...v,
+        dailyThreshold: Number(v.dailyThreshold),
+        requiredQualifyingDays: Number(v.requiredQualifyingDays),
         status: targetStatus,
       },
       actor ? `${actor.firstName} ${actor.lastName}` : 'Wellness Administrator',
       this.auth.currentRoleDisplay(),
     );
+
+    if (!result.ok) {
+      this.validationErrors.set(result.errors);
+      return;
+    }
 
     void this.router.navigate(['/admin/programs']);
   }
@@ -435,18 +538,20 @@ export class AdminProgramEditorPage {
 
 @Component({
   selector: 'app-admin-incentives-page',
-  imports: [RouterLink, MatIconModule, PageHeader, StatusLabel],
+  imports: [RouterLink, MatIconModule, PageHeader, StatusLabel, FeedbackBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
       <app-page-header
         kicker="Incentive Governance & Verification"
-        title="Incentives & Qualification Queue"
+        title="Incentives &amp; Qualification Queue"
         description="Review employee incentive achievement, verification, and final approval statuses. Activity achievement, verification, and external HR/Payroll disbursement remain strictly distinct."
       />
 
-      <div class="mb-6 p-4 bg-[#E6EBF6] border border-[#8099D0] text-sm text-black" style="border-radius: 4px;">
-        <strong>2027 Program Status (In Progress):</strong> As of July 15, 2027 (Day 196 of 273), no employee can have reached 220 qualifying days yet. The verification queue below manages finalized 2026 program records and governance workflows. No monetary payment processing occurs in this platform.
+      <div class="mb-6">
+        <app-feedback-banner tone="info" title="2027 Program Status (In Progress)">
+          As of July 15, 2027 (Day 196 of {{ store.activeProgramRule().totalProgramDays }}), no employee can have reached {{ store.activeProgramRule().requiredQualifyingDays }} qualifying days yet. The verification queue below manages finalized 2026 program records and governance workflows. No monetary payment processing occurs in this platform.
+        </app-feedback-banner>
       </div>
 
       <section class="bg-white border border-[#CBD5E6] overflow-hidden" style="border-radius: 4px;">
@@ -455,12 +560,12 @@ export class AdminProgramEditorPage {
             Qualification Verification Queue ({{ queueRows().length }})
           </h2>
           <div class="flex items-center gap-2">
-            <label for="qual-filter" class="text-xs font-semibold text-[#2D3748]">Filter Status:</label>
+            <label for="qual-filter" class="text-sm font-semibold text-black">Filter Status:</label>
             <select
               id="qual-filter"
               [value]="statusFilter()"
               (change)="onFilterChange($event)"
-              class="px-2.5 py-1.5 text-xs border border-[#8099D0] bg-white text-black"
+              class="px-2.5 py-1.5 text-sm border border-[#8099D0] bg-white text-black"
               style="border-radius: 2px;"
             >
               <option value="all">All Statuses</option>
@@ -490,11 +595,11 @@ export class AdminProgramEditorPage {
                     <a [routerLink]="['/admin/employees', row.qual.employeeId]" class="font-semibold text-[#0033A1] hover:underline">
                       {{ row.employeeName }}
                     </a>
-                    <div class="text-xs font-mono text-[#4A5568]">{{ row.eeid }}</div>
+                    <div class="text-xs cov-mono text-black">{{ row.eeid }}</div>
                   </td>
-                  <td class="px-4 py-3 text-xs font-mono">{{ row.qual.editionId }}</td>
+                  <td class="px-4 py-3 text-xs cov-mono">{{ row.qual.editionId }}</td>
                   <td class="px-4 py-3 text-right font-semibold tabular-nums">
-                    {{ row.qual.qualifyingDaysSnapshot }} / 220
+                    {{ row.qual.qualifyingDaysSnapshot }} / {{ row.requiredDays }}
                   </td>
                   <td class="px-4 py-3">
                     <app-status-label
@@ -502,7 +607,7 @@ export class AdminProgramEditorPage {
                       [tone]="statusTone(row.qual.status)"
                     />
                   </td>
-                  <td class="px-4 py-3 text-xs text-[#2D3748]">
+                  <td class="px-4 py-3 text-sm text-black">
                     {{ row.qual.verifiedBy || 'Awaiting review' }}
                   </td>
                   <td class="px-4 py-3 text-right whitespace-nowrap">
@@ -538,7 +643,7 @@ export class AdminProgramEditorPage {
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="px-4 py-8 text-center text-[#4A5568]">
+                  <td colspan="6" class="px-4 py-8 text-center text-black">
                     No qualification records match the selected status filter.
                   </td>
                 </tr>
@@ -551,7 +656,7 @@ export class AdminProgramEditorPage {
   `,
 })
 export class AdminIncentivesPage {
-  private readonly store = inject(WellnessDemoStore);
+  readonly store = inject(WellnessDemoStore);
   private readonly auth = inject(AuthService);
 
   readonly statusFilter = signal<string>('all');
@@ -559,15 +664,18 @@ export class AdminIncentivesPage {
   readonly queueRows = computed(() => {
     const f = this.statusFilter();
     const empMap = new Map(this.store.employees().map((e) => [e.id, e]));
+    const incByEdition = new Map(this.store.incentives().map((i) => [i.editionId, i]));
     return this.store
       .qualifications()
       .filter((q) => f === 'all' || q.status === f)
       .map((qual) => {
         const emp = empMap.get(qual.employeeId);
+        const inc = incByEdition.get(qual.editionId);
         return {
           qual,
           employeeName: emp ? `${emp.firstName} ${emp.lastName}` : qual.employeeId,
           eeid: emp?.employeeNumber ?? qual.employeeId,
+          requiredDays: inc?.ruleVersion.requiredQualifyingDays ?? 220,
         };
       });
   });

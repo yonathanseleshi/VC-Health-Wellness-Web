@@ -21,18 +21,27 @@ import {
   IncentiveProgress,
   ProgramWithEdition,
 } from '../../domain/programs/programs.models';
+import {
+  computeActivityPeriodSummary,
+  isAnnouncementVisibleToEmployee,
+} from '../../domain/rules/activity-incentive.rules';
 import {WellnessDemoStore} from '../mocks/wellness-store';
 import {addDaysIso} from '../../shared/utilities/date.utils';
+import {environment} from '../../../environments/environment';
 
 /**
  * Replaceable repository service boundaries.
- * Future Foundation Wave 05 can swap these mock repository implementations
+ * Future GRD Foundation Wave can swap these mock repository implementations
  * for Angular HttpClient backend adapters without redesigning feature pages.
  */
 
 @Injectable({providedIn: 'root'})
 export class ActivityRepository {
   private readonly store = inject(WellnessDemoStore);
+
+  getActiveDailyThreshold(): number {
+    return this.store.activeProgramRule().dailyThreshold;
+  }
 
   getEmployeeDailyActivities(employeeId: string): Observable<DailyActivitySummary[]> {
     return of(this.store.getDailyActivities(employeeId));
@@ -50,47 +59,21 @@ export class ActivityRepository {
       .filter((d) => d.activityDate >= start && d.activityDate <= simDate);
   }
 
-  computePeriodSummary(employeeId: string, startIso: string, endIso: string): ActivityPeriodSummary {
-    const days = this.store
-      .getDailyActivities(employeeId)
-      .filter((d) => d.activityDate >= startIso && d.activityDate <= endIso);
-
-    let totalEligibleSteps = 0;
-    let knownDays = 0;
-    let missingDays = 0;
-    let confirmedZeroDays = 0;
-    let pendingDays = 0;
-    let qualifyingDays = 0;
-
-    for (const d of days) {
-      if (d.coverageStatus === 'missing') {
-        missingDays++;
-      } else if (d.validationStatus === 'pending_validation') {
-        pendingDays++;
-      } else if (d.coverageStatus === 'confirmed_zero') {
-        confirmedZeroDays++;
-        knownDays++;
-      } else if (d.eligibleCount !== null) {
-        knownDays++;
-        totalEligibleSteps += d.eligibleCount;
-        if (d.validationStatus === 'validated' && d.eligibleCount >= 5000) {
-          qualifyingDays++;
-        }
-      }
-    }
-
-    return {
+  computePeriodSummary(
+    employeeId: string,
+    startIso: string,
+    endIso: string,
+    dailyThreshold?: number,
+  ): ActivityPeriodSummary {
+    const threshold = dailyThreshold ?? this.getActiveDailyThreshold();
+    return computeActivityPeriodSummary(
       employeeId,
-      rangeStart: startIso,
-      rangeEnd: endIso,
-      totalEligibleSteps,
-      knownDays,
-      missingDays,
-      confirmedZeroDays,
-      pendingDays,
-      qualifyingDays,
-      averageStepsPerKnownDay: knownDays > 0 ? Math.round(totalEligibleSteps / knownDays) : 0,
-    };
+      this.store.getDailyActivities(employeeId),
+      startIso,
+      endIso,
+      this.store.simulatedDate(),
+      threshold,
+    );
   }
 
   getPersonalGoals(userId: string): PersonalGoal[] {
@@ -106,22 +89,32 @@ export class ActivityRepository {
 export class ProgramRepository {
   private readonly store = inject(WellnessDemoStore);
 
+  getActiveProgramRule() {
+    return this.store.activeProgramRule();
+  }
+
   getProgramsWithEditions(): ProgramWithEdition[] {
     const programs = this.store.programs();
     const editions = this.store.editions();
     const incentives = this.store.incentives();
-    return programs.map((program) => {
-      const edition = editions.find((e) => e.programId === program.id) ?? editions[0];
-      const incentive = incentives.find((i) => i.editionId === edition.id) ?? null;
-      return {program, edition, incentive};
-    });
+    return programs
+      .map((program) => {
+        const edition = editions.find((e) => e.programId === program.id);
+        if (!edition) return null;
+        const incentive = incentives.find((i) => i.editionId === edition.id) ?? null;
+        return {program, edition, incentive};
+      })
+      .filter((item): item is ProgramWithEdition => item !== null);
   }
 
   getProgramById(programId: string): ProgramWithEdition | null {
     return this.getProgramsWithEditions().find((p) => p.program.id === programId) ?? null;
   }
 
-  getIncentiveProgress(employeeId: string, editionId = 'ED-2027-STEP'): IncentiveProgress {
+  getIncentiveProgress(
+    employeeId: string,
+    editionId: string = environment.initialProgramConfig.editionId,
+  ): IncentiveProgress {
     return this.store.computeIncentiveProgress(employeeId, editionId);
   }
 }
@@ -166,16 +159,27 @@ export class CommunicationRepository {
 
   getPublishedAnnouncementsForEmployee(employeeId: string): Announcement[] {
     const ag = this.store.getAgencyForEmployee(employeeId);
+    const enrolled = this.store.getEnrolledEditionIds(employeeId);
+    const nowIso = this.store.simulatedNowIso();
+
     return this.store
       .announcements()
-      .filter((a) => {
-        if (a.status !== 'published') return false;
-        if (a.audienceType === 'specific_agency') {
-          return a.audienceAgencyId === ag?.id;
-        }
-        return true;
-      })
+      .filter((a) =>
+        isAnnouncementVisibleToEmployee({
+          announcement: a,
+          agencyId: ag?.id ?? null,
+          enrolledEditionIds: enrolled,
+          simulatedNowIso: nowIso,
+        }),
+      )
       .sort((a, b) => b.publishAt.localeCompare(a.publishAt));
+  }
+
+  isAnnouncementVisible(announcementId: string, employeeId: string): Announcement | null {
+    return (
+      this.getPublishedAnnouncementsForEmployee(employeeId).find((a) => a.id === announcementId) ??
+      null
+    );
   }
 
   getNotificationsForUser(userId: string): NotificationItem[] {

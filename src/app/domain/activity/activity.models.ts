@@ -8,6 +8,7 @@ export type ActivityCoverageStatus =
 export type ActivityValidationStatus =
   | 'validated'
   | 'pending_validation'
+  | 'rejected'
   | 'manual_excluded'
   | 'unresolved';
 

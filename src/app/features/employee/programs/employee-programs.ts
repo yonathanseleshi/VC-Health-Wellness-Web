@@ -163,6 +163,7 @@ export class EmployeeProgramsPage {
               <app-incentive-progress-card
                 [progress]="progress()"
                 [programName]="data.program.name"
+                [periodLabel]="formatDate(data.edition.startDate) + ' – ' + formatDate(data.edition.endDate)"
                 [statusLabel]="data.program.status === 'closed' ? 'Historical Completed' : 'In Progress'"
                 [actionRoute]="'/app/rewards/' + data.incentive.id"
               />
@@ -263,8 +264,8 @@ export class EmployeeProgramDetailPage {
             <h2 class="cov-heading uppercase text-2xl font-bold text-[#0033A1]">
               Qualification Lifecycle Status
             </h2>
-            <p class="text-sm text-[#2D3748]">
-              Completing 220 qualifying days satisfies the activity requirement; official verification and final incentive approval are handled as distinct stages.
+            <p class="text-sm text-black">
+              Completing {{ progress2027().requiredDays }} qualifying days satisfies the activity requirement; official verification and final incentive approval are handled as distinct stages.
             </p>
           </div>
           <a
@@ -290,8 +291,8 @@ export class EmployeeProgramDetailPage {
               [class.border-[#CBD5E6]]="i > 1"
             >
               <div class="font-bold text-[#0033A1]">{{ i + 1 }}. {{ stage.label }}</div>
-              <div class="mt-1 text-[#2D3748]">
-                @if (i === 0) { Completed } @else if (i === 1) { Current Stage ({{ progress2027().qualifyingDays }}/220) } @else { Pending }
+              <div class="mt-1 text-black">
+                @if (i === 0) { Completed } @else if (i === 1) { Current Stage ({{ progress2027().qualifyingDays }}/{{ progress2027().requiredDays }}) } @else { Pending }
               </div>
             </li>
           }
@@ -306,8 +307,8 @@ export class EmployeeProgramDetailPage {
             <h2 class="cov-heading uppercase text-2xl font-bold text-[#0033A1]">
               2026 Step Incentive Qualification
             </h2>
-            <p class="text-sm text-[#2D3748] mt-1">
-              January 1, 2026 – September 30, 2026 · Completed <strong class="tabular-nums" data-testid="rewards.qualifying-days">{{ progress2026().qualifyingDays }}</strong> of 220 qualifying days ({{ progress2026().progressPercent | number: '1.1-1' }}%).
+            <p class="text-sm text-black mt-1">
+              January 1, 2026 – September 30, 2026 · Completed <strong class="tabular-nums" data-testid="rewards.qualifying-days">{{ progress2026().qualifyingDays }}</strong> of {{ progress2026().requiredDays }} qualifying days ({{ progress2026().progressPercent | number: '1.1-1' }}%).
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-3">

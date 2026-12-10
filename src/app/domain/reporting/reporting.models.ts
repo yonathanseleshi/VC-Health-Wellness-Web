@@ -8,9 +8,30 @@ export type ReportType =
 export type DateRangePreset =
   | 'sample_17_days'
   | 'last_30_days'
-  | 'full_2027_program'
-  | 'custom'
-  | 'all_available_totals';
+  | 'program_to_date'
+  | 'full_program_period'
+  | 'all_available_dates'
+  | 'totals_only'
+  | 'custom';
+
+export type QualificationCohortFilter =
+  | 'all'
+  | 'activity_achieved'
+  | 'pending_verification'
+  | 'verified_qualification'
+  | 'in_progress'
+  | 'no_qualifying_days'
+  | 'has_missing_activity'
+  | 'has_confirmed_zero'
+  | 'illustrative_behind_pace';
+
+export type ExportDailyCellState =
+  | 'validated'
+  | 'confirmed_zero'
+  | 'missing'
+  | 'pending_validation'
+  | 'rejected'
+  | 'future';
 
 export interface ReportFilterConfig {
   reportType: ReportType;
@@ -22,12 +43,7 @@ export interface ReportFilterConfig {
   departmentId: string; // 'all' or dept unit ID
   programEditionId: string;
   employeeSearch: string;
-  qualificationFilter:
-    | 'all'
-    | 'on_track'
-    | 'needs_attention'
-    | 'achieved_or_verified'
-    | 'no_activity';
+  qualificationFilter: QualificationCohortFilter;
 }
 
 /** DM082 EmployeeStepExportRow — Pivoted CSV projection */
@@ -40,11 +56,19 @@ export interface EmployeeStepExportRow {
   agencyName: string;
   departmentName: string;
   dateRangeLabel: string;
+  /** Fixed stakeholder CSV metric: count of distinct validated days with >= 5,000 eligible steps in range */
   qualifyingDaysInRange: number;
   programQualifyingDays: number;
+  programRequiredDays: number;
+  programQualificationStatus: string;
   totalEligibleStepsInRange: number;
   missingDaysInRange: number;
+  confirmedZeroDaysInRange: number;
+  pendingDaysInRange: number;
+  syncStatus: string;
+  syncProvider: string;
   dailyStepsByDate: Record<string, number | null>;
+  dailyStatesByDate?: Record<string, ExportDailyCellState>;
 }
 
 /** DM080 ReportExportJob */

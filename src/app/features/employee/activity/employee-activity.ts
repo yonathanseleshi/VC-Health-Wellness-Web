@@ -13,6 +13,8 @@ import {StepProgressRing} from '../../../design-system/charts/step-progress-ring
 import {ActivityCalendar} from '../../../design-system/components/activity-calendar/activity-calendar';
 import {MetricCard} from '../../../design-system/components/metric-card/metric-card';
 import {addDaysIso, formatLongDate, formatShortDate} from '../../../shared/utilities/date.utils';
+import {DailyActivitySummary} from '../../../domain/activity/activity.models';
+import {determineActivityCoverageState} from '../../../domain/rules/activity-incentive.rules';
 
 type ActivityTab = 'overview' | 'history' | 'goals' | 'insights';
 
@@ -117,7 +119,7 @@ type ActivityTab = 'overview' | 'history' | 'goals' | 'insights';
             <div class="flex flex-col sm:flex-row items-center gap-6">
               <app-step-progress-ring
                 [steps]="selectedRecord()?.eligibleCount ?? null"
-                [goal]="5000"
+                [goal]="dailyThreshold()"
                 [size]="184"
               />
 
@@ -144,7 +146,7 @@ type ActivityTab = 'overview' | 'history' | 'goals' | 'insights';
                 </div>
                 <div class="flex justify-between gap-2 py-1.5 border-b border-[#E6EBF6]">
                   <dt class="text-[#4A5568]">Daily Program Threshold</dt>
-                  <dd class="font-semibold tabular-nums">5,000 eligible steps</dd>
+                  <dd class="font-semibold tabular-nums">{{ dailyThreshold() | number }} eligible steps</dd>
                 </div>
                 <div class="flex justify-between gap-2 py-1.5 border-b border-[#E6EBF6]">
                   <dt class="text-[#4A5568]">Activity Source</dt>
@@ -223,6 +225,7 @@ type ActivityTab = 'overview' | 'history' | 'goals' | 'insights';
             [activities]="allActivities()"
             [simulatedDate]="store.simulatedDate()"
             [selectedDate]="selectedDate()"
+            [dailyGoal]="dailyThreshold()"
             (selectDate)="onCalendarSelect($event)"
           />
 
@@ -323,8 +326,8 @@ type ActivityTab = 'overview' | 'history' | 'goals' | 'insights';
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <section class="lg:col-span-6 bg-white border border-[#CBD5E6] p-6" style="border-radius: 4px;">
             <h2 class="cov-heading uppercase text-2xl font-bold text-[#0033A1]">Manage Personal Step Goal</h2>
-            <p class="mt-1 text-sm text-[#2D3748]">
-              Set a voluntary personal step target for your own motivation. Personal goals do not modify the official County 5,000-step wellness incentive requirement.
+            <p class="mt-1 text-sm text-black">
+              Set a voluntary personal step target for your own motivation. Personal goals do not modify the official County {{ dailyThreshold() | number }}-step wellness incentive requirement.
             </p>
 
             <form [formGroup]="goalForm" (ngSubmit)="onSavePersonalGoal()" class="mt-5 space-y-4">
@@ -477,6 +480,7 @@ export class EmployeeActivityPage {
 
   readonly employeeId = computed(() => this.auth.currentEmployee()?.id ?? 'EMP-001');
   readonly userId = computed(() => this.auth.currentUserAccount()?.id ?? 'USR-001');
+  readonly dailyThreshold = computed(() => this.activityRepo.getActiveDailyThreshold());
 
   readonly insightsEnabled = computed(
     () => this.store.featureFlags().find((f) => f.key === 'activity_insights')?.enabled ?? false,
@@ -543,24 +547,29 @@ export class EmployeeActivityPage {
     return this.describeRecordStatus(rec);
   });
 
-  describeRecordStatus(rec: {
-    coverageStatus: string;
-    validationStatus: string;
-    eligibleCount: number | null;
-  }): {label: string; icon: string; tone: 'ocean' | 'forest' | 'sun' | 'neutral'} {
-    if (rec.coverageStatus === 'missing') {
-      return {label: 'Missing Data', icon: 'help_outline', tone: 'neutral'};
+  describeRecordStatus(
+    rec: DailyActivitySummary,
+  ): {label: string; icon: string; tone: 'ocean' | 'forest' | 'sun' | 'neutral'} {
+    const state = determineActivityCoverageState(
+      rec,
+      this.dailyThreshold(),
+      this.store.simulatedDate(),
+      rec.activityDate,
+    );
+    switch (state) {
+      case 'missing':
+        return {label: 'Missing Data', icon: 'help_outline', tone: 'neutral'};
+      case 'pending_validation':
+        return {label: 'Pending Validation', icon: 'schedule', tone: 'sun'};
+      case 'rejected':
+        return {label: 'Validation Rejected', icon: 'gpp_bad', tone: 'sun'};
+      case 'confirmed_zero':
+        return {label: 'Confirmed Zero', icon: 'remove_circle_outline', tone: 'neutral'};
+      case 'qualifying':
+        return {label: 'Qualifying Day', icon: 'check_circle', tone: 'forest'};
+      default:
+        return {label: 'Below Daily Goal', icon: 'directions_walk', tone: 'ocean'};
     }
-    if (rec.validationStatus === 'pending_validation') {
-      return {label: 'Pending Validation', icon: 'schedule', tone: 'sun'};
-    }
-    if (rec.coverageStatus === 'confirmed_zero' || rec.eligibleCount === 0) {
-      return {label: 'Confirmed Zero', icon: 'remove_circle_outline', tone: 'neutral'};
-    }
-    if ((rec.eligibleCount ?? 0) >= 5000) {
-      return {label: 'Qualifying Day', icon: 'check_circle', tone: 'forest'};
-    }
-    return {label: 'Below Daily Goal', icon: 'directions_walk', tone: 'ocean'};
   }
 
   onCalendarSelect(isoDate: string): void {
@@ -618,7 +627,7 @@ export class EmployeeActivityPage {
             </div>
 
             <div class="flex flex-col sm:flex-row items-center gap-6">
-              <app-step-progress-ring [steps]="rec.eligibleCount" [goal]="5000" [size]="180" />
+              <app-step-progress-ring [steps]="rec.eligibleCount" [goal]="dailyThreshold()" [size]="180" />
 
               <dl class="flex-1 w-full space-y-2.5 text-sm">
                 <div class="flex justify-between py-1.5 border-b border-[#E6EBF6]">
@@ -639,7 +648,7 @@ export class EmployeeActivityPage {
                 </div>
                 <div class="flex justify-between py-1.5 border-b border-[#E6EBF6]">
                   <dt class="text-[#4A5568]">Program Threshold</dt>
-                  <dd class="font-semibold tabular-nums">5,000 steps</dd>
+                  <dd class="font-semibold tabular-nums">{{ dailyThreshold() | number }} steps</dd>
                 </div>
                 <div class="flex justify-between py-1.5">
                   <dt class="text-[#4A5568]">Source Summary</dt>
@@ -692,30 +701,38 @@ export class EmployeeActivityPage {
 })
 export class ActivityDetailPage {
   private readonly auth = inject(AuthService);
+  private readonly store = inject(WellnessDemoStore);
   private readonly activityRepo = inject(ActivityRepository);
 
   readonly date = input.required<string>();
   readonly employeeId = computed(() => this.auth.currentEmployee()?.id ?? 'EMP-001');
   readonly formattedDate = computed(() => formatLongDate(this.date()));
+  readonly dailyThreshold = computed(() => this.activityRepo.getActiveDailyThreshold());
 
   readonly record = computed(() =>
     this.activityRepo.getEmployeeActivityByDate(this.employeeId(), this.date()),
   );
 
   readonly statusBadge = computed(() => {
-    const rec = this.record();
-    if (!rec || rec.coverageStatus === 'missing') {
-      return {label: 'Missing Activity', icon: 'help_outline', tone: 'neutral' as const};
+    const state = determineActivityCoverageState(
+      this.record(),
+      this.dailyThreshold(),
+      this.store.simulatedDate(),
+      this.date(),
+    );
+    switch (state) {
+      case 'missing':
+        return {label: 'Missing Activity', icon: 'help_outline', tone: 'neutral' as const};
+      case 'pending_validation':
+        return {label: 'Pending Validation', icon: 'schedule', tone: 'sun' as const};
+      case 'rejected':
+        return {label: 'Validation Rejected', icon: 'gpp_bad', tone: 'sun' as const};
+      case 'confirmed_zero':
+        return {label: 'Confirmed Zero Steps', icon: 'remove_circle_outline', tone: 'neutral' as const};
+      case 'qualifying':
+        return {label: 'Qualifying Day Achieved', icon: 'check_circle', tone: 'forest' as const};
+      default:
+        return {label: 'Below Daily Threshold', icon: 'directions_walk', tone: 'ocean' as const};
     }
-    if (rec.validationStatus === 'pending_validation') {
-      return {label: 'Pending Validation', icon: 'schedule', tone: 'sun' as const};
-    }
-    if (rec.coverageStatus === 'confirmed_zero') {
-      return {label: 'Confirmed Zero Steps', icon: 'remove_circle_outline', tone: 'neutral' as const};
-    }
-    if ((rec.eligibleCount ?? 0) >= 5000) {
-      return {label: 'Qualifying Day Achieved', icon: 'check_circle', tone: 'forest' as const};
-    }
-    return {label: 'Below Daily Threshold', icon: 'directions_walk', tone: 'ocean' as const};
   });
 }

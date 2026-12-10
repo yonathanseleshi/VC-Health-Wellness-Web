@@ -1,12 +1,18 @@
 export const environment = {
   production: false,
   environmentName: 'Prototype / Development',
-  appVersion: '0.1.0-scaffold',
+  appVersion: '0.2.0-scaffold',
   simulatedDateIso: '2027-07-15',
   simulatedNowIso: '2027-07-15T14:32:00-07:00',
   programTimezone: 'America/Los_Angeles',
   useMockRepositories: true,
   countyWellnessUrl: 'https://wellness.venturacounty.gov/',
+  /**
+   * Fixed 5,000-step threshold specifically for the stakeholder CSV column
+   * named "# days 5,000+". Never conflate this reporting column with a
+   * dynamic program's IncentiveRuleVersion.dailyThreshold.
+   */
+  stakeholderCsvFixedStepThreshold: 5000,
   initialProgramConfig: {
     programId: 'PROG-2027-STEP',
     editionId: 'ED-2027-STEP',

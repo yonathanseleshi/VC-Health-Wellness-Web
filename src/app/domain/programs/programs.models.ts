@@ -80,6 +80,7 @@ export interface IncentiveProgress {
   editionId: string;
   incentiveId: string;
   ruleVersionNumber: number;
+  dailyThreshold: number;
   qualifyingDays: number;
   requiredDays: number;
   remainingDays: number;
@@ -89,6 +90,10 @@ export interface IncentiveProgress {
   progressPercent: number;
   displayProgressPercent: number; // capped at 100 for bar visual
   calculatedAt: string;
+  isValid: boolean;
+  invalidReason: string | null;
+  canReachFromFutureDaysAlone: boolean;
+  illustrativePaceDays: number;
 }
 
 /** DM046 IncentiveQualification */

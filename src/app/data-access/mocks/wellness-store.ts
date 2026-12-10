@@ -30,11 +30,22 @@ import {
   AgencyParticipationSummary,
   AuditEvent,
   EmployeeStepExportRow,
+  ExportDailyCellState,
   FeatureFlag,
   ReportExportJob,
   ReportFilterConfig,
 } from '../../domain/reporting/reporting.models';
-import {buildStakeholderEmployeeStepsCsv} from '../../shared/utilities/csv.utils';
+import {
+  countDistinctQualifyingDates,
+  createCollisionResistantId,
+  deduplicateDailyActivitiesByDate,
+  evaluateIncentiveProgress,
+  isAnnouncementVisibleToEmployee,
+  isValidIsoDate,
+  satisfiesStepThreshold,
+  validateProgramConfiguration,
+} from '../../domain/rules/activity-incentive.rules';
+import {buildReportCsvByType} from '../../shared/utilities/csv.utils';
 import {
   daysBetweenInclusive,
   enumerateDatesInclusive,
@@ -46,6 +57,26 @@ import {
 } from '../fixtures/synthetic-dataset.fixture';
 import {environment} from '../../../environments/environment';
 
+export interface ProgramSaveResult {
+  ok: boolean;
+  program?: WellnessProgram;
+  errors: string[];
+}
+
+export interface ReportGenerationResult {
+  valid: boolean;
+  validationErrors: string[];
+  orderedIsoDates: string[];
+  effectiveStartDate: string;
+  effectiveEndDate: string;
+  includesFutureDates: boolean;
+  rows: EmployeeStepExportRow[];
+  agencySummaries: AgencyParticipationSummary[];
+  dateRangeLabel: string;
+}
+
+const MAX_REPORT_SPAN_DAYS = 366;
+
 /**
  * Centralized in-memory reactive synthetic data store.
  * Both Employee Wellness Portal and Wellness Administration Portal derive all views from this single store.
@@ -56,6 +87,7 @@ export class WellnessDemoStore {
 
   readonly snapshot = this._snapshot.asReadonly();
   readonly simulatedDate = computed(() => this._snapshot().simulatedDate);
+  readonly simulatedNowIso = computed(() => environment.simulatedNowIso);
   readonly agencies = computed(() => this._snapshot().agencies);
   readonly departments = computed(() => this._snapshot().departments);
   readonly employees = computed(() => this._snapshot().employees);
@@ -89,6 +121,57 @@ export class WellnessDemoStore {
 
   readonly lastDataRefreshAt = signal<string>(environment.simulatedNowIso);
 
+  /**
+   * Returns the active default program edition & incentive rule configuration.
+   * Eliminates hardcoded 5,000 / 220 literals across feature screens.
+   */
+  readonly activeProgramRule = computed(() => {
+    const snap = this._snapshot();
+    const edition =
+      snap.editions.find((e) => e.id === environment.initialProgramConfig.editionId) ??
+      snap.editions.find((e) => e.status === 'active') ??
+      null;
+    const incentive = edition
+      ? (snap.incentives.find((inc) => inc.editionId === edition.id) ?? null)
+      : null;
+
+    return {
+      edition,
+      incentive,
+      dailyThreshold:
+        incentive?.ruleVersion.dailyThreshold ?? environment.initialProgramConfig.dailyEligibleSteps,
+      requiredQualifyingDays:
+        incentive?.ruleVersion.requiredQualifyingDays ??
+        environment.initialProgramConfig.requiredQualifyingDays,
+      startDate: edition?.startDate ?? environment.initialProgramConfig.startDate,
+      endDate: edition?.endDate ?? environment.initialProgramConfig.endDate,
+      totalProgramDays: edition?.totalProgramDays ?? environment.initialProgramConfig.totalProgramDays,
+    };
+  });
+
+  /**
+   * Dynamically derives earliest and latest available activity dates from the dataset
+   * (rather than hardcoding January 1, 2027).
+   */
+  readonly availableActivityDateBounds = computed<{earliestDate: string; latestDate: string}>(() => {
+    const snap = this._snapshot();
+    let earliest: string | null = null;
+    let latest: string | null = null;
+
+    for (const records of Object.values(snap.dailyActivitiesByEmployee)) {
+      for (const rec of records) {
+        if (!isValidIsoDate(rec.activityDate) || rec.activityDate > snap.simulatedDate) continue;
+        if (earliest === null || rec.activityDate < earliest) earliest = rec.activityDate;
+        if (latest === null || rec.activityDate > latest) latest = rec.activityDate;
+      }
+    }
+
+    return {
+      earliestDate: earliest ?? environment.initialProgramConfig.startDate,
+      latestDate: latest ?? snap.simulatedDate,
+    };
+  });
+
   resetDemoData(): void {
     this._snapshot.set(createSyntheticDataset());
     this.lastDataRefreshAt.set(environment.simulatedNowIso);
@@ -103,8 +186,8 @@ export class WellnessDemoStore {
   }
 
   getDailyActivityByDate(employeeId: string, isoDate: string): DailyActivitySummary | null {
-    const list = this.getDailyActivities(employeeId);
-    return list.find((d) => d.activityDate === isoDate) ?? null;
+    const byDate = deduplicateDailyActivitiesByDate(this.getDailyActivities(employeeId));
+    return byDate.get(isoDate) ?? null;
   }
 
   getAgencyForEmployee(employeeId: string): OrganizationUnit | null {
@@ -117,6 +200,14 @@ export class WellnessDemoStore {
     const mem = this._snapshot().memberships.find((m) => m.employeeId === employeeId && m.isPrimary);
     if (!mem) return null;
     return this._snapshot().departments.find((d) => d.id === mem.departmentUnitId) ?? null;
+  }
+
+  getEnrolledEditionIds(employeeId: string): Set<string> {
+    return new Set(
+      this._snapshot()
+        .participations.filter((p) => p.employeeId === employeeId && p.enrollmentStatus === 'enrolled')
+        .map((p) => p.editionId),
+    );
   }
 
   getPersonalGoals(userId: string): PersonalGoal[] {
@@ -134,6 +225,22 @@ export class WellnessDemoStore {
         selectedMobilePlatform: 'undecided',
       }
     );
+  }
+
+  getOnboardingState(userId: string): 'required' | 'in_progress' | 'completed' {
+    const p = this.getOnboardingProgress(userId);
+    if (p.completedAt) return 'completed';
+    if (p.completedSteps.length > 0 || p.currentStep > 1) return 'in_progress';
+    return 'required';
+  }
+
+  resetOnboardingForUser(userId: string): void {
+    this.updateOnboardingProgress(userId, {
+      currentStep: 1,
+      completedSteps: [],
+      completedAt: null,
+      selectedMobilePlatform: 'undecided',
+    });
   }
 
   getUserPreferences(userId: string): UserPreferences {
@@ -155,89 +262,47 @@ export class WellnessDemoStore {
 
   /**
    * Computes authoritative IncentiveProgress directly from DailyActivitySummary records
-   * using the configured rule version for the specified edition.
+   * via centralized domain rules. Does NOT silently fall back to an unrelated program
+   * when an invalid editionId is provided.
    */
-  computeIncentiveProgress(employeeId: string, editionId = 'ED-2027-STEP'): IncentiveProgress {
+  computeIncentiveProgress(
+    employeeId: string,
+    editionId: string = environment.initialProgramConfig.editionId,
+  ): IncentiveProgress {
     const snap = this._snapshot();
-    const edition = snap.editions.find((e) => e.id === editionId) ?? snap.editions[0];
-    const incentive = snap.incentives.find((inc) => inc.editionId === edition.id);
-    const threshold = incentive?.ruleVersion.dailyThreshold ?? 5000;
-    const requiredDays = incentive?.ruleVersion.requiredQualifyingDays ?? 220;
+    const edition = snap.editions.find((e) => e.id === editionId) ?? null;
+    const incentive = edition
+      ? (snap.incentives.find((inc) => inc.editionId === edition.id) ?? null)
+      : null;
+    const historicalQualification = edition
+      ? (snap.qualifications.find(
+          (q) => q.employeeId === employeeId && q.editionId === edition.id,
+        ) ?? null)
+      : null;
 
-    // Historical 2026 edition uses its finalized qualification snapshot
-    if (edition.id === 'ED-2026-STEP') {
-      const qual = snap.qualifications.find(
-        (q) => q.employeeId === employeeId && q.editionId === 'ED-2026-STEP',
-      );
-      const qDays = qual?.qualifyingDaysSnapshot ?? 0;
-      const pct = Number(((qDays / requiredDays) * 100).toFixed(2));
-      return {
-        employeeId,
-        editionId: edition.id,
-        incentiveId: incentive?.id ?? 'INC-2026-STEP',
-        ruleVersionNumber: incentive?.ruleVersion.version ?? 1,
-        qualifyingDays: qDays,
-        requiredDays,
-        remainingDays: Math.max(0, requiredDays - qDays),
-        elapsedProgramDays: edition.totalProgramDays,
-        programDaysRemaining: 0,
-        missingDays: 0,
-        progressPercent: pct,
-        displayProgressPercent: Math.min(100, pct),
-        calculatedAt: snap.simulatedDate,
-      };
-    }
-
-    const daily = snap.dailyActivitiesByEmployee[employeeId] ?? [];
-    const inProgramDays = daily.filter(
-      (d) =>
-        d.activityDate >= edition.startDate &&
-        d.activityDate <= edition.endDate &&
-        d.activityDate <= snap.simulatedDate,
-    );
-
-    const qualifyingDays = inProgramDays.filter(
-      (d) =>
-        d.validationStatus === 'validated' &&
-        d.eligibleCount !== null &&
-        d.eligibleCount >= threshold,
-    ).length;
-
-    const missingDays = inProgramDays.filter((d) => d.coverageStatus === 'missing').length;
-    const elapsedProgramDays = Math.min(
-      edition.totalProgramDays,
-      daysBetweenInclusive(edition.startDate, snap.simulatedDate),
-    );
-    const programDaysRemaining = Math.max(0, edition.totalProgramDays - elapsedProgramDays);
-    const remainingDays = Math.max(0, requiredDays - qualifyingDays);
-    const progressPercent = Number(((qualifyingDays / requiredDays) * 100).toFixed(2));
-
-    return {
+    return evaluateIncentiveProgress({
       employeeId,
-      editionId: edition.id,
-      incentiveId: incentive?.id ?? 'INC-2027-STEP',
-      ruleVersionNumber: incentive?.ruleVersion.version ?? 1,
-      qualifyingDays,
-      requiredDays,
-      remainingDays,
-      elapsedProgramDays,
-      programDaysRemaining,
-      missingDays,
-      progressPercent,
-      displayProgressPercent: Math.min(100, progressPercent),
-      calculatedAt: snap.simulatedDate,
-    };
+      edition,
+      incentive,
+      records: snap.dailyActivitiesByEmployee[employeeId] ?? [],
+      simulatedDateIso: snap.simulatedDate,
+      historicalQualification,
+    });
   }
 
   /**
-   * Computes Administration Dashboard metrics 100% derived from the synthetic dataset.
+   * Computes Administration Dashboard metrics 100% derived from the synthetic dataset
+   * and centralized active program rules.
    */
   readonly adminDashboardMetrics = computed<AdminDashboardMetrics>(() => {
     const snap = this._snapshot();
     const simDate = snap.simulatedDate;
+    const rule = this.activeProgramRule();
+    const activeEditionId = rule.edition?.id ?? environment.initialProgramConfig.editionId;
+
     const activeEmployees = snap.employees.filter((e) => e.employmentStatus === 'active');
     const activeParticipants = snap.participations.filter(
-      (p) => p.editionId === 'ED-2027-STEP' && p.enrollmentStatus === 'enrolled',
+      (p) => p.editionId === activeEditionId && p.enrollmentStatus === 'enrolled',
     );
 
     let achievingDailyGoalToday = 0;
@@ -245,25 +310,19 @@ export class WellnessDemoStore {
 
     for (const emp of snap.employees) {
       const records = snap.dailyActivitiesByEmployee[emp.id] ?? [];
-      const todayRec = records.find((d) => d.activityDate === simDate);
-      if (
-        todayRec &&
-        todayRec.validationStatus === 'validated' &&
-        todayRec.eligibleCount !== null &&
-        todayRec.eligibleCount >= 5000
-      ) {
+      const todayRec = deduplicateDailyActivitiesByDate(records).get(simDate);
+      if (satisfiesStepThreshold(todayRec, rule.dailyThreshold, simDate)) {
         achievingDailyGoalToday++;
       }
 
-      const qualDays2027 = records.filter(
-        (d) =>
-          d.activityDate >= '2027-01-01' &&
-          d.activityDate <= simDate &&
-          d.validationStatus === 'validated' &&
-          d.eligibleCount !== null &&
-          d.eligibleCount >= 5000,
-      ).length;
-      if (qualDays2027 >= 220) {
+      const distinct = countDistinctQualifyingDates(
+        records,
+        rule.startDate,
+        rule.endDate,
+        simDate,
+        rule.dailyThreshold,
+      );
+      if (distinct.count >= rule.requiredQualifyingDays) {
         satisfyingIncentive2027++;
       }
     }
@@ -311,17 +370,17 @@ export class WellnessDemoStore {
 
       for (const eId of empIds) {
         const recs = snap.dailyActivitiesByEmployee[eId] ?? [];
-        const today = recs.find((d) => d.activityDate === simDate);
-        if (today && today.validationStatus === 'validated' && (today.eligibleCount ?? 0) >= 5000) {
+        const today = deduplicateDailyActivitiesByDate(recs).get(simDate);
+        if (satisfiesStepThreshold(today, rule.dailyThreshold, simDate)) {
           achievedToday++;
         }
-        totalQualDays += recs.filter(
-          (d) =>
-            d.activityDate >= '2027-01-01' &&
-            d.activityDate <= simDate &&
-            d.validationStatus === 'validated' &&
-            (d.eligibleCount ?? 0) >= 5000,
-        ).length;
+        totalQualDays += countDistinctQualifyingDates(
+          recs,
+          rule.startDate,
+          rule.endDate,
+          simDate,
+          rule.dailyThreshold,
+        ).count;
       }
 
       return {
@@ -358,7 +417,10 @@ export class WellnessDemoStore {
 
   // --- Mutations ---
 
-  updateProfile(userId: string, patch: Partial<Pick<UserProfile, 'displayName' | 'bio' | 'preferredPronouns'>>): void {
+  updateProfile(
+    userId: string,
+    patch: Partial<Pick<UserProfile, 'displayName' | 'bio' | 'preferredPronouns'>>,
+  ): void {
     this._snapshot.update((snap) => ({
       ...snap,
       profiles: snap.profiles.map((p) =>
@@ -393,7 +455,11 @@ export class WellnessDemoStore {
     }));
   }
 
-  upsertPersonalGoal(userId: string, targetCount: number, periodType: 'daily' | 'weekly'): PersonalGoal {
+  upsertPersonalGoal(
+    userId: string,
+    targetCount: number,
+    periodType: 'daily' | 'weekly',
+  ): PersonalGoal {
     const existing = this._snapshot().personalGoals.find(
       (g) => g.userId === userId && g.periodType === periodType && g.status !== 'archived',
     );
@@ -405,7 +471,7 @@ export class WellnessDemoStore {
           updatedAt: environment.simulatedNowIso,
         }
       : {
-          id: `PG-${Date.now()}`,
+          id: createCollisionResistantId('PG'),
           userId,
           activityTypeCode: 'steps',
           periodType,
@@ -480,7 +546,7 @@ export class WellnessDemoStore {
     actorRole: string,
   ): Announcement {
     const isEdit = Boolean(payload.id);
-    const id = payload.id ?? `ANN-${String(this._snapshot().announcements.length + 1).padStart(3, '0')}`;
+    const id = payload.id ?? createCollisionResistantId('ANN');
     const saved: Announcement = {
       ...payload,
       id,
@@ -492,23 +558,37 @@ export class WellnessDemoStore {
         ? snap.announcements.map((a) => (a.id === id ? saved : a))
         : [saved, ...snap.announcements];
 
-      // When published, also surface an in-app notification for active employee personas
-      const newNotifications: NotificationItem[] =
-        saved.status === 'published'
-          ? ['USR-001', 'USR-002', 'USR-003'].map((uid) => ({
-              id: `NOTIF-ANN-${id}-${uid}-${Date.now()}`,
-              userId: uid,
-              category: 'announcement',
-              title: `Announcement: ${saved.title}`,
-              body: saved.summary,
-              routeLink: `/app/announcements/${saved.id}`,
-              createdAt: environment.simulatedNowIso,
-              readAt: null,
-            }))
-          : [];
+      // Generate in-app notifications ONLY for demonstration personas matching audience & publish/expiry window
+      const newNotifications: NotificationItem[] = [];
+      for (const persona of snap.personas) {
+        const mem = snap.memberships.find((m) => m.employeeId === persona.employeeId && m.isPrimary);
+        const enrolledSet = new Set(
+          snap.participations
+            .filter((p) => p.employeeId === persona.employeeId && p.enrollmentStatus === 'enrolled')
+            .map((p) => p.editionId),
+        );
+        const isEligible = isAnnouncementVisibleToEmployee({
+          announcement: saved,
+          agencyId: mem?.organizationUnitId ?? null,
+          enrolledEditionIds: enrolledSet,
+          simulatedNowIso: environment.simulatedNowIso,
+        });
+        if (isEligible) {
+          newNotifications.push({
+            id: createCollisionResistantId('NOTIF'),
+            userId: persona.userId,
+            category: 'announcement',
+            title: `Announcement: ${saved.title}`,
+            body: saved.summary,
+            routeLink: `/app/announcements/${saved.id}`,
+            createdAt: environment.simulatedNowIso,
+            readAt: null,
+          });
+        }
+      }
 
       const auditEvent: AuditEvent = {
-        id: `AUD-${Date.now().toString().slice(-4)}`,
+        id: createCollisionResistantId('AUD'),
         actorName,
         actorRole,
         action: saved.status === 'published' ? 'ANNOUNCEMENT_PUBLISHED' : 'ANNOUNCEMENT_SAVED',
@@ -530,6 +610,18 @@ export class WellnessDemoStore {
     return saved;
   }
 
+  /**
+   * Returns true if a program's published qualification rules are protected from direct mutation.
+   */
+  isProgramRuleLocked(status: ProgramLifecycleStatus): boolean {
+    return status === 'active' || status === 'closed' || status === 'archived';
+  }
+
+  /**
+   * Creates a new draft/published program or updates an existing DRAFT program.
+   * Enforces published rule protection: active, closed, and archived programs cannot have
+   * their dates, daily thresholds, or required qualifying days overwritten in place.
+   */
   saveProgramConfiguration(
     input: {
       id?: string;
@@ -547,57 +639,82 @@ export class WellnessDemoStore {
     },
     actorName: string,
     actorRole: string,
-  ): WellnessProgram {
+  ): ProgramSaveResult {
     const snap = this._snapshot();
     const isEdit = Boolean(input.id);
-    const progId = input.id ?? `PROG-${Date.now().toString().slice(-5)}`;
-    const existingEdition = isEdit ? snap.editions.find((e) => e.programId === progId) : null;
-    const editionId = existingEdition?.id ?? `ED-${Date.now().toString().slice(-5)}`;
-    const existingInc = isEdit ? snap.incentives.find((i) => i.programId === progId) : null;
-    const incId = existingInc?.id ?? `INC-${Date.now().toString().slice(-5)}`;
+    const existingProgram = isEdit ? (snap.programs.find((p) => p.id === input.id) ?? null) : null;
 
-    const totalProgramDays = daysBetweenInclusive(input.startDate, input.endDate);
+    if (isEdit && !existingProgram) {
+      return {ok: false, errors: ['The specified program record could not be found.']};
+    }
+
+    if (existingProgram && this.isProgramRuleLocked(existingProgram.status)) {
+      return {
+        ok: false,
+        errors: [
+          `Program "${existingProgram.name}" is ${existingProgram.status} and its published rules are protected from in-place modification. Create a new draft program or future edition instead.`,
+        ],
+      };
+    }
+
+    const validation = validateProgramConfiguration({
+      name: input.name,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      dailyThreshold: input.dailyThreshold,
+      requiredQualifyingDays: input.requiredQualifyingDays,
+    });
+    if (!validation.valid) {
+      return {ok: false, errors: validation.errors};
+    }
+
+    const progId = input.id ?? createCollisionResistantId('PROG');
+    const existingEdition = isEdit ? snap.editions.find((e) => e.programId === progId) : null;
+    const editionId = existingEdition?.id ?? createCollisionResistantId('ED');
+    const existingInc = isEdit ? snap.incentives.find((i) => i.programId === progId) : null;
+    const incId = existingInc?.id ?? createCollisionResistantId('INC');
+
+    const totalProgramDays = validation.totalProgramDays;
     const year = Number(input.startDate.slice(0, 4)) || 2027;
 
     const program: WellnessProgram = {
       id: progId,
-      name: input.name,
-      description: input.description,
+      name: input.name.trim(),
+      description: input.description.trim(),
       programType: input.programType,
       status: input.status,
       ownerUnit: 'Ventura County Wellness Team',
-      createdAt: isEdit
-        ? (snap.programs.find((p) => p.id === progId)?.createdAt ?? environment.simulatedNowIso)
-        : environment.simulatedNowIso,
+      createdAt: existingProgram ? existingProgram.createdAt : environment.simulatedNowIso,
       updatedAt: environment.simulatedNowIso,
     };
 
     const edition: ProgramEdition = {
       id: editionId,
       programId: progId,
-      name: input.name,
+      name: input.name.trim(),
       year,
       startDate: input.startDate,
       endDate: input.endDate,
       totalProgramDays,
       timezone: environment.programTimezone,
       enrollmentMode: input.enrollmentMode,
-      eligibilitySummary: input.eligibilitySummary,
+      eligibilitySummary: input.eligibilitySummary.trim(),
       status: input.status,
     };
 
+    const nextVersion = existingInc ? existingInc.ruleVersion.version : 1;
     const incentive: IncentiveDefinition = {
       id: incId,
       editionId,
       programId: progId,
-      name: `${input.name} Qualification`,
+      name: `${input.name.trim()} Qualification`,
       description: `Complete ${input.requiredQualifyingDays} qualifying days of ${input.dailyThreshold.toLocaleString()}+ eligible steps.`,
-      rewardSummary: input.rewardSummary,
+      rewardSummary: input.rewardSummary.trim(),
       status: input.status,
       ruleVersion: {
-        id: existingInc ? `${incId}-V${existingInc.ruleVersion.version + 1}` : `${incId}-V1`,
+        id: `${incId}-V${nextVersion}`,
         incentiveId: incId,
-        version: existingInc ? existingInc.ruleVersion.version + 1 : 1,
+        version: nextVersion,
         activityTypeCode: 'steps',
         dailyThreshold: input.dailyThreshold,
         requiredQualifyingDays: input.requiredQualifyingDays,
@@ -620,13 +737,13 @@ export class WellnessDemoStore {
         : [incentive, ...s.incentives],
       auditEvents: [
         {
-          id: `AUD-${Date.now().toString().slice(-4)}`,
+          id: createCollisionResistantId('AUD'),
           actorName,
           actorRole,
-          action: isEdit ? 'PROGRAM_UPDATED' : 'PROGRAM_CREATED',
+          action: isEdit ? 'PROGRAM_DRAFT_UPDATED' : 'PROGRAM_CREATED',
           resourceType: 'program',
           resourceId: progId,
-          summary: `${isEdit ? 'Updated' : 'Created'} program "${input.name}" (${input.status}, ${input.dailyThreshold} steps / ${input.requiredQualifyingDays} days, rule v${incentive.ruleVersion.version}).`,
+          summary: `${isEdit ? 'Updated draft' : 'Created'} program "${program.name}" (${input.status}, ${input.dailyThreshold} steps / ${input.requiredQualifyingDays} days, rule v${incentive.ruleVersion.version}).`,
           outcome: 'success',
           occurredAt: environment.simulatedNowIso,
         },
@@ -634,7 +751,47 @@ export class WellnessDemoStore {
       ],
     }));
 
-    return program;
+    return {ok: true, program, errors: []};
+  }
+
+  /**
+   * Clones a published/active program into a separate new DRAFT future edition so
+   * administrators can prepare revisions without overwriting published rules.
+   */
+  createDraftRevisionFromProgram(
+    sourceProgramId: string,
+    actorName: string,
+    actorRole: string,
+  ): ProgramSaveResult {
+    const snap = this._snapshot();
+    const srcProg = snap.programs.find((p) => p.id === sourceProgramId);
+    const srcEdition = snap.editions.find((e) => e.programId === sourceProgramId);
+    const srcInc = snap.incentives.find((i) => i.programId === sourceProgramId);
+    if (!srcProg || !srcEdition || !srcInc) {
+      return {ok: false, errors: ['Source program configuration not found.']};
+    }
+
+    const nextYear = srcEdition.year + 1;
+    const nextStart = `${nextYear}${srcEdition.startDate.slice(4)}`;
+    const nextEnd = `${nextYear}${srcEdition.endDate.slice(4)}`;
+
+    return this.saveProgramConfiguration(
+      {
+        name: `${nextYear} Wellness Program (Draft Revision)`,
+        description: srcProg.description,
+        programType: srcProg.programType,
+        startDate: nextStart,
+        endDate: nextEnd,
+        eligibilitySummary: srcEdition.eligibilitySummary,
+        enrollmentMode: srcEdition.enrollmentMode,
+        dailyThreshold: srcInc.ruleVersion.dailyThreshold,
+        requiredQualifyingDays: srcInc.ruleVersion.requiredQualifyingDays,
+        rewardSummary: srcInc.rewardSummary,
+        status: 'draft',
+      },
+      actorName,
+      actorRole,
+    );
   }
 
   updateQualificationStatus(
@@ -665,7 +822,7 @@ export class WellnessDemoStore {
       }),
       auditEvents: [
         {
-          id: `AUD-${Date.now().toString().slice(-4)}`,
+          id: createCollisionResistantId('AUD'),
           actorName,
           actorRole,
           action: 'INCENTIVE_QUALIFICATION_UPDATED',
@@ -694,7 +851,7 @@ export class WellnessDemoStore {
       ),
       auditEvents: [
         {
-          id: `AUD-${Date.now().toString().slice(-4)}`,
+          id: createCollisionResistantId('AUD'),
           actorName,
           actorRole,
           action: 'NOTIFICATION_POLICY_UPDATED',
@@ -725,7 +882,7 @@ export class WellnessDemoStore {
       ),
       auditEvents: [
         {
-          id: `AUD-${Date.now().toString().slice(-4)}`,
+          id: createCollisionResistantId('AUD'),
           actorName,
           actorRole,
           action: 'SUPPORT_CASE_UPDATED',
@@ -749,7 +906,7 @@ export class WellnessDemoStore {
     actorRole: string,
   ): ActivityReviewCase {
     const created: ActivityReviewCase = {
-      id: `ARC-${Date.now().toString().slice(-4)}`,
+      id: createCollisionResistantId('ARC'),
       employeeId,
       activityDate,
       issueType,
@@ -764,7 +921,7 @@ export class WellnessDemoStore {
       activityReviewCases: [created, ...snap.activityReviewCases],
       auditEvents: [
         {
-          id: `AUD-${Date.now().toString().slice(-4)}`,
+          id: createCollisionResistantId('AUD'),
           actorName,
           actorRole,
           action: 'ACTIVITY_REVIEW_OPENED',
@@ -789,7 +946,7 @@ export class WellnessDemoStore {
       featureFlags: snap.featureFlags.map((f) => (f.key === key ? {...f, enabled: nextEnabled} : f)),
       auditEvents: [
         {
-          id: `AUD-${Date.now().toString().slice(-4)}`,
+          id: createCollisionResistantId('AUD'),
           actorName,
           actorRole,
           action: 'FEATURE_FLAG_TOGGLED',
@@ -805,25 +962,72 @@ export class WellnessDemoStore {
   }
 
   /**
-   * Projects normalized DailyActivitySummary records into stakeholder employee-per-row report rows.
+   * Projects normalized DailyActivitySummary records into validated stakeholder report rows.
+   * - Validates start/end calendar dates and span limits.
+   * - Preserves full requested program date ranges (e.g., Sep 30, 2027) without fabricating future values.
+   * - Distinguishes missing, confirmed zero, pending validation, rejected, and future dates.
+   * - Keeps "# days 5,000+" strictly fixed at 5,000 eligible steps per stakeholder contract.
    */
-  buildEmployeeStepReport(filters: ReportFilterConfig): {
-    orderedIsoDates: string[];
-    rows: EmployeeStepExportRow[];
-    dateRangeLabel: string;
-  } {
+  buildEmployeeStepReport(filters: ReportFilterConfig): ReportGenerationResult {
     const snap = this._snapshot();
-    const clampedEnd = filters.endDate > snap.simulatedDate ? snap.simulatedDate : filters.endDate;
-    const orderedIsoDates =
-      filters.startDate <= clampedEnd
-        ? enumerateDatesInclusive(filters.startDate, clampedEnd)
-        : [];
+    const validationErrors: string[] = [];
+
+    if (!isValidIsoDate(filters.startDate)) {
+      validationErrors.push('Start date must be a valid calendar date.');
+    }
+    if (!isValidIsoDate(filters.endDate)) {
+      validationErrors.push('End date must be a valid calendar date.');
+    }
+    if (
+      isValidIsoDate(filters.startDate) &&
+      isValidIsoDate(filters.endDate) &&
+      filters.endDate < filters.startDate
+    ) {
+      validationErrors.push('End date must be on or after start date.');
+    }
+    if (
+      isValidIsoDate(filters.startDate) &&
+      isValidIsoDate(filters.endDate) &&
+      filters.endDate >= filters.startDate
+    ) {
+      const span = daysBetweenInclusive(filters.startDate, filters.endDate);
+      if (span > MAX_REPORT_SPAN_DAYS) {
+        validationErrors.push(
+          `Requested reporting interval (${span} days) exceeds the maximum supported span of ${MAX_REPORT_SPAN_DAYS} days.`,
+        );
+      }
+    }
+
+    if (validationErrors.length > 0) {
+      return {
+        valid: false,
+        validationErrors,
+        orderedIsoDates: [],
+        effectiveStartDate: filters.startDate,
+        effectiveEndDate: filters.endDate,
+        includesFutureDates: false,
+        rows: [],
+        agencySummaries: [],
+        dateRangeLabel: 'Invalid Date Range',
+      };
+    }
+
+    const orderedIsoDates = enumerateDatesInclusive(filters.startDate, filters.endDate);
+    const includesFutureDates = filters.endDate > snap.simulatedDate;
     const dateRangeLabel =
       orderedIsoDates.length > 0
         ? `${formatStakeholderCsvDate(orderedIsoDates[0])} – ${formatStakeholderCsvDate(orderedIsoDates[orderedIsoDates.length - 1])}`
         : 'No Dates Selected';
 
+    const fixedCsvStepThreshold = environment.stakeholderCsvFixedStepThreshold;
     const search = filters.employeeSearch.trim().toLowerCase();
+    const connMap = new Map(snap.healthConnections.map((c) => [c.employeeId, c]));
+    const qualMap = new Map(
+      snap.qualifications
+        .filter((q) => q.editionId === filters.programEditionId)
+        .map((q) => [q.employeeId, q]),
+    );
+
     const rows: EmployeeStepExportRow[] = [];
 
     for (const emp of snap.employees) {
@@ -841,52 +1045,109 @@ export class WellnessDemoStore {
 
       const ag = snap.agencies.find((a) => a.id === mem?.organizationUnitId);
       const dept = snap.departments.find((d) => d.id === mem?.departmentUnitId);
+      const conn = connMap.get(emp.id);
 
-      const dailyList = snap.dailyActivitiesByEmployee[emp.id] ?? [];
-      const byDateMap = new Map<string, DailyActivitySummary>();
-      for (const rec of dailyList) {
-        byDateMap.set(rec.activityDate, rec);
-      }
+      const byDateMap = deduplicateDailyActivitiesByDate(
+        snap.dailyActivitiesByEmployee[emp.id] ?? [],
+      );
 
       const dailyStepsByDate: Record<string, number | null> = {};
+      const dailyStatesByDate: Record<string, ExportDailyCellState> = {};
       let qualifyingDaysInRange = 0;
       let totalEligibleStepsInRange = 0;
       let missingDaysInRange = 0;
+      let confirmedZeroDaysInRange = 0;
+      let pendingDaysInRange = 0;
 
       for (const iso of orderedIsoDates) {
-        const rec = byDateMap.get(iso);
-        if (!rec || rec.coverageStatus === 'missing' || rec.validationStatus !== 'validated') {
+        if (iso > snap.simulatedDate) {
           dailyStepsByDate[iso] = null;
+          dailyStatesByDate[iso] = 'future';
+          continue;
+        }
+
+        const rec = byDateMap.get(iso);
+        if (!rec || rec.coverageStatus === 'missing') {
+          dailyStepsByDate[iso] = null;
+          dailyStatesByDate[iso] = 'missing';
           missingDaysInRange++;
-        } else {
-          const val = rec.eligibleCount ?? 0;
-          dailyStepsByDate[iso] = val;
-          totalEligibleStepsInRange += val;
-          if (val >= 5000) {
+        } else if (rec.validationStatus === 'rejected') {
+          dailyStepsByDate[iso] = null;
+          dailyStatesByDate[iso] = 'rejected';
+        } else if (rec.validationStatus === 'pending_validation') {
+          dailyStepsByDate[iso] = null;
+          dailyStatesByDate[iso] = 'pending_validation';
+          pendingDaysInRange++;
+        } else if (rec.coverageStatus === 'confirmed_zero' || rec.eligibleCount === 0) {
+          dailyStepsByDate[iso] = 0;
+          dailyStatesByDate[iso] = 'confirmed_zero';
+          confirmedZeroDaysInRange++;
+        } else if (rec.validationStatus === 'validated' && rec.eligibleCount !== null) {
+          dailyStepsByDate[iso] = rec.eligibleCount;
+          dailyStatesByDate[iso] = 'validated';
+          totalEligibleStepsInRange += rec.eligibleCount;
+          if (rec.eligibleCount >= fixedCsvStepThreshold) {
             qualifyingDaysInRange++;
           }
+        } else {
+          // Null eligibleCount without confirmed_zero is never coerced to 0
+          dailyStepsByDate[iso] = null;
+          dailyStatesByDate[iso] = 'missing';
+          missingDaysInRange++;
         }
       }
 
       const progProgress = this.computeIncentiveProgress(emp.id, filters.programEditionId);
+      const qualRecord = qualMap.get(emp.id);
+      const programQualificationStatus =
+        qualRecord?.status ??
+        (progProgress.isValid && progProgress.qualifyingDays >= progProgress.requiredDays
+          ? 'activity_requirement_achieved'
+          : progProgress.qualifyingDays > 0
+            ? 'in_progress'
+            : 'not_started');
 
-      // Qualification filter
-      if (filters.qualificationFilter === 'on_track' && progProgress.qualifyingDays < 140) {
+      // Objective, explainable cohort filters (no arbitrary hardcoded 140-day cutoff)
+      const qf = filters.qualificationFilter;
+      if (
+        qf === 'activity_achieved' &&
+        !(progProgress.isValid && progProgress.qualifyingDays >= progProgress.requiredDays)
+      ) {
+        continue;
+      }
+      if (qf === 'pending_verification' && programQualificationStatus !== 'pending_verification') {
         continue;
       }
       if (
-        filters.qualificationFilter === 'needs_attention' &&
-        (progProgress.qualifyingDays >= 140 || progProgress.qualifyingDays === 0)
+        qf === 'verified_qualification' &&
+        programQualificationStatus !== 'verified_qualification' &&
+        programQualificationStatus !== 'final_approved'
       ) {
         continue;
       }
       if (
-        filters.qualificationFilter === 'achieved_or_verified' &&
-        progProgress.qualifyingDays < progProgress.requiredDays
+        qf === 'in_progress' &&
+        !(
+          progProgress.isValid &&
+          progProgress.qualifyingDays > 0 &&
+          progProgress.qualifyingDays < progProgress.requiredDays
+        )
       ) {
         continue;
       }
-      if (filters.qualificationFilter === 'no_activity' && totalEligibleStepsInRange > 0) {
+      if (qf === 'no_qualifying_days' && progProgress.qualifyingDays > 0) {
+        continue;
+      }
+      if (qf === 'has_missing_activity' && missingDaysInRange === 0) {
+        continue;
+      }
+      if (qf === 'has_confirmed_zero' && confirmedZeroDaysInRange === 0) {
+        continue;
+      }
+      if (
+        qf === 'illustrative_behind_pace' &&
+        !(progProgress.isValid && progProgress.qualifyingDays < progProgress.illustrativePaceDays)
+      ) {
         continue;
       }
 
@@ -901,28 +1162,54 @@ export class WellnessDemoStore {
         dateRangeLabel,
         qualifyingDaysInRange,
         programQualifyingDays: progProgress.qualifyingDays,
+        programRequiredDays: progProgress.requiredDays,
+        programQualificationStatus,
         totalEligibleStepsInRange,
         missingDaysInRange,
+        confirmedZeroDaysInRange,
+        pendingDaysInRange,
+        syncStatus: conn?.syncStatus ?? 'setup_required',
+        syncProvider:
+          conn?.provider === 'apple_healthkit'
+            ? 'Apple HealthKit'
+            : conn?.provider === 'android_health_connect'
+              ? 'Android Health Connect'
+              : 'Not Connected',
         dailyStepsByDate,
+        dailyStatesByDate,
       });
     }
 
-    return {orderedIsoDates, rows, dateRangeLabel};
+    const agencySummaries = this.adminDashboardMetrics().agencySummaries.filter(
+      (ag) => filters.agencyId === 'all' || ag.agencyId === filters.agencyId,
+    );
+
+    return {
+      valid: true,
+      validationErrors: [],
+      orderedIsoDates,
+      effectiveStartDate: filters.startDate,
+      effectiveEndDate: filters.endDate,
+      includesFutureDates,
+      rows,
+      agencySummaries,
+      dateRangeLabel,
+    };
   }
 
   recordCsvExportJob(
     filters: ReportFilterConfig,
-    rows: EmployeeStepExportRow[],
-    orderedIsoDates: string[],
-    dateRangeLabel: string,
+    reportResult: ReportGenerationResult,
     actorName: string,
     actorRole: string,
   ): ReportExportJob {
-    const csvPayload = buildStakeholderEmployeeStepsCsv(
-      rows,
-      orderedIsoDates,
-      filters.includeDailyColumns,
-    );
+    const built = buildReportCsvByType({
+      reportType: filters.reportType,
+      rows: reportResult.rows,
+      orderedIsoDates: reportResult.orderedIsoDates,
+      includeDailyColumns: filters.includeDailyColumns,
+      agencySummaries: reportResult.agencySummaries,
+    });
 
     const reportLabels: Record<ReportFilterConfig['reportType'], string> = {
       employee_daily_steps: 'Employee Daily Step Records',
@@ -935,22 +1222,23 @@ export class WellnessDemoStore {
     const agName =
       filters.agencyId === 'all'
         ? 'All Agencies'
-        : (this._snapshot().agencies.find((a) => a.id === filters.agencyId)?.name ?? filters.agencyId);
+        : (this._snapshot().agencies.find((a) => a.id === filters.agencyId)?.name ??
+          filters.agencyId);
 
     const filename = `vc-wellness-${filters.reportType.replaceAll('_', '-')}-${filters.startDate}-to-${filters.endDate}.csv`;
     const job: ReportExportJob = {
-      id: `EXP-2027-${String(this._snapshot().exportHistory.length + 15).padStart(3, '0')}`,
+      id: createCollisionResistantId('EXP'),
       reportType: filters.reportType,
       reportTypeLabel: reportLabels[filters.reportType],
-      dateRangeLabel,
-      filterSummary: `${agName} · ${filters.includeDailyColumns ? `${orderedIsoDates.length} daily cols` : 'Totals only'}`,
+      dateRangeLabel: reportResult.dateRangeLabel,
+      filterSummary: `${agName} · ${filters.reportType === 'employee_daily_steps' ? (filters.includeDailyColumns ? `${reportResult.orderedIsoDates.length} daily cols` : 'Totals only') : reportLabels[filters.reportType]}`,
       requestedAt: environment.simulatedNowIso,
       requestedBy: actorName,
       status: 'completed',
-      recordCount: rows.length,
-      columnCount: 6 + (filters.includeDailyColumns ? orderedIsoDates.length : 1),
+      recordCount: built.rowCount,
+      columnCount: built.columnCount,
       filename,
-      csvPayload,
+      csvPayload: built.csv,
     };
 
     this._snapshot.update((snap) => ({
@@ -958,13 +1246,13 @@ export class WellnessDemoStore {
       exportHistory: [job, ...snap.exportHistory],
       auditEvents: [
         {
-          id: `AUD-${Date.now().toString().slice(-4)}`,
+          id: createCollisionResistantId('AUD'),
           actorName,
           actorRole,
           action: 'REPORT_EXPORT_GENERATED',
           resourceType: 'report_export',
           resourceId: job.id,
-          summary: `Exported ${job.reportTypeLabel} CSV (${job.recordCount} rows, ${dateRangeLabel}).`,
+          summary: `Exported ${job.reportTypeLabel} CSV (${job.recordCount} rows, ${reportResult.dateRangeLabel}).`,
           outcome: 'success',
           occurredAt: environment.simulatedNowIso,
         },

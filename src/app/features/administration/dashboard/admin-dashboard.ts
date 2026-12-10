@@ -49,7 +49,7 @@ import {StatusLabel} from '../../../design-system/components/status-label/status
           testId="admin.kpi.employees"
         />
         <app-metric-card
-          label="Achieving 5,000+ Steps Today"
+          [label]="'Achieving ' + (activeRule().dailyThreshold | number) + '+ Steps Today'"
           [value]="(metrics().achievingDailyGoalToday | number) ?? '0'"
           [subtext]="todayAchievementPercent() + '% of registered employees'"
           icon="directions_walk"
@@ -95,7 +95,7 @@ import {StatusLabel} from '../../../design-system/components/status-label/status
                   <th class="px-3 py-2.5 font-semibold">Agency</th>
                   <th class="px-3 py-2.5 font-semibold text-right">Employees</th>
                   <th class="px-3 py-2.5 font-semibold text-right">Enrolled</th>
-                  <th class="px-3 py-2.5 font-semibold text-right">5,000+ Today</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">{{ activeRule().dailyThreshold | number }}+ Today</th>
                   <th class="px-3 py-2.5 font-semibold">Recent Sync Rate</th>
                   <th class="px-3 py-2.5 font-semibold text-right">Avg Qual. Days</th>
                 </tr>
@@ -124,7 +124,7 @@ import {StatusLabel} from '../../../design-system/components/status-label/status
                       </div>
                     </td>
                     <td class="px-3 py-2.5 text-right tabular-nums font-semibold text-[#0033A1]">
-                      {{ ag.averageQualifyingDays }} / 220
+                      {{ ag.averageQualifyingDays }} / {{ activeRule().requiredQualifyingDays }}
                     </td>
                   </tr>
                 }
@@ -200,6 +200,7 @@ import {StatusLabel} from '../../../design-system/components/status-label/status
 export class AdminDashboardPage {
   readonly store = inject(WellnessDemoStore);
   readonly metrics = this.store.adminDashboardMetrics;
+  readonly activeRule = this.store.activeProgramRule;
 
   readonly todayAchievementPercent = computed(() => {
     const m = this.metrics();

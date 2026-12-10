@@ -38,8 +38,8 @@ import {StatusLabel} from '../status-label/status-label';
           />
         </div>
 
-        <p class="mt-1.5 text-sm text-[#2D3748]">
-          January 1, 2027 – September 30, 2027 · 5,000 eligible steps/day
+        <p class="mt-1.5 text-sm text-black">
+          {{ periodLabel() }} · {{ progress().dailyThreshold | number }} eligible steps/day
         </p>
 
         <!-- Primary qualifying-day counter -->
@@ -51,7 +51,7 @@ import {StatusLabel} from '../status-label/status-label';
             >
               {{ progress().qualifyingDays }}
             </span>
-            <span class="text-base font-medium text-[#2D3748]">
+            <span class="text-base font-medium text-black">
               of {{ progress().requiredDays }} qualifying days
             </span>
           </div>
@@ -60,7 +60,7 @@ import {StatusLabel} from '../status-label/status-label';
           </span>
         </div>
 
-        <!-- Progress bar with Sun Yellow highlight edge & Ocean Blue fill -->
+        <!-- Progress bar with Ocean Blue fill on white track -->
         <div
           class="mt-3 w-full h-4 bg-white border border-[#8099D0] overflow-hidden"
           style="border-radius: 2px;"
@@ -101,7 +101,7 @@ import {StatusLabel} from '../status-label/status-label';
 
       @if (showAction()) {
         <div class="mt-5 pt-4 border-t border-[#BFCCE8] flex items-center justify-between gap-3">
-          <span class="text-sm text-[#2D3748]">
+          <span class="text-sm text-black">
             You have completed {{ progress().qualifyingDays }} of {{ progress().requiredDays }} qualifying days.
           </span>
           <a
@@ -120,6 +120,7 @@ import {StatusLabel} from '../status-label/status-label';
 export class IncentiveProgressCard {
   readonly progress = input.required<IncentiveProgress>();
   readonly programName = input<string>('2027 Wellness Incentive');
+  readonly periodLabel = input<string>('January 1, 2027 – September 30, 2027');
   readonly statusLabel = input<string>('In Progress');
   readonly showAction = input<boolean>(true);
   readonly actionRoute = input<string>('/app/rewards');

@@ -254,15 +254,19 @@ export class EmployeeAnnouncementsPage {
   `,
 })
 export class EmployeeAnnouncementDetailPage {
+  private readonly auth = inject(AuthService);
   private readonly store = inject(WellnessDemoStore);
+  private readonly commRepo = inject(CommunicationRepository);
   readonly announcementId = input.required<string>();
+  readonly employeeId = computed(() => this.auth.currentEmployee()?.id ?? 'EMP-001');
 
-  readonly announcement = computed(
-    () =>
-      this.store
-        .announcements()
-        .find((a) => a.id === this.announcementId() && a.status === 'published') ?? null,
-  );
+  readonly announcement = computed(() => {
+    const id = this.announcementId();
+    if (!this.commRepo.isAnnouncementVisible(id, this.employeeId())) {
+      return null;
+    }
+    return this.store.announcements().find((a) => a.id === id) ?? null;
+  });
 
   formatDate(iso: string): string {
     return formatLongDate(iso);
